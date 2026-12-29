@@ -13,7 +13,8 @@ const HAS_GIT = (() => { try { return execFileSync('git', ['--version']).length 
 
 test('keeps a page for each version that relays may still have', { skip: !HAS_GIT && 'this needs Git' }, (t) => {
   const project = mkdtempSync(join(tmpdir(), 'frantics-'));
-  t.after(() => rmSync(project, { recursive: true, force: true }));
+  // On Windows, other programs may hold new files for a moment.
+  t.after(() => rmSync(project, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 }));
   // Without .gitattributes, Git on Windows would change the ends of the lines, and with them the version.
   for (const part of ['.gitattributes', 'package.json', 'relay', 'tools', 'web']) cpSync(join(ROOT, part), join(project, part), { recursive: true });
   const git = (...options) => execFileSync('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', '-c', 'commit.gpgsign=false', ...options], { cwd: project });

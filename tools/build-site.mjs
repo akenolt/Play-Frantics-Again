@@ -28,7 +28,8 @@ try {
     add(copy, commit.slice(0, 7));
   }
 } finally {
-  rmSync(copy, { recursive: true, force: true });
+  // On Windows, other programs may hold new files for a moment.
+  rmSync(copy, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
 }
 add('.', 'now');
 // GitHub shows this if somebody asks for a folder that doesn't exist. The page then says that it has another version than the relay.
