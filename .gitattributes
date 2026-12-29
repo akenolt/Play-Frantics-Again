@@ -1,0 +1,3 @@
+# The repo is used on both Windows and macOS. Keep LF everywhere, so that
+# shell snippets and the checksum file work on both.
+* text=auto eol=lf

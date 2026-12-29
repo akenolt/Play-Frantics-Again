@@ -1,0 +1,78 @@
+# Runs all tests on each kind of computer that may stand next to a console. If they pass on the main branch, the public page is published.
+# That needs one setting on GitHub: Settings > Pages > Source: GitHub Actions.
+
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.system }}, Node.js ${{ matrix.node }}
+    runs-on: ${{ matrix.system }}-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false # If one fails, it helps to know which others do.
+      matrix:
+        system: [ubuntu, windows, macos]
+        node: ['22.18.0', '24', '26'] # The first one that runs TypeScript by itself, and the ones after it with long-term support.
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm ci
+      - run: npm test
+
+  types:
+    name: Types
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+      - run: npm ci
+      # Node.js only removes the types. These two packages check them, and nothing else needs them.
+      - run: npm install --no-save typescript@6.0.3 @types/node@26.6.12
+      - run: npx --no-install tsc
+
+  page:
+    name: Build the public page
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # The pages for older relays come from the history.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+      - run: node tools/build-site.mjs dist/site
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist/site
+
+  publish:
+    name: Publish it
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [test, types, page]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write # GitHub Pages wants to know which workflow the page comes from.
+    environment:
+      name: github-pages
+      url: ${{ steps.page.outputs.page_url }}
+    concurrency: page
+    steps:
+      - id: page
+        uses: actions/deploy-pages@v5

@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Phone check</title>
+<style>
+  :root { color-scheme: light dark; --good: light-dark(#0a7a3c, #5fd38d); --bad: light-dark(#b3261e, #ff8a80); --soft: light-dark(#eef1f4, #23272c); }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font: 18px/1.45 system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+  main { max-width: 34rem; margin: auto; padding: max(1.25rem, env(safe-area-inset-top)) 1.25rem 2rem; }
+  h1 { font-size: 1.5rem; line-height: 1.2; }
+  h2 { margin-top: 2rem; font-size: 1.2rem; }
+  ol { padding-left: 1.4rem; }
+  li { margin: .5rem 0; }
+  button { width: 100%; min-height: 3.5rem; margin-top: .75rem; border: 0; border-radius: .9rem; background: #2156d9; color: #fff; font: inherit; font-weight: 600; }
+  button.quiet { background: var(--soft); color: inherit; font-weight: 400; }
+  small { opacity: .75; }
+  .field { position: relative; height: 15rem; margin: 1rem 0; border-radius: .9rem; background: var(--soft); overflow: hidden; }
+  #swipes { touch-action: none; user-select: none; -webkit-user-select: none; display: grid; place-items: center; font-size: 3rem; font-weight: 700; }
+  #ball { position: absolute; left: 50%; top: 50%; width: 3rem; height: 3rem; margin: -1.5rem; border-radius: 50%; background: #2156d9; }
+  dl { margin: 1rem 0; border-radius: .9rem; background: var(--soft); padding: .25rem 1rem; }
+  dl > div { padding: .7rem 0; border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent); }
+  dl > div:first-child { border-top: 0; }
+  dt { font-weight: 600; }
+  dd { margin: 0; }
+  .yes { color: var(--good); }
+  .no { color: var(--bad); }
+</style>
+</head>
+<body>
+<main>
+  <section id="welcome">
+    <h1>What does this browser allow?</h1>
+    <p>This page tries what our controller needs: tilt, swipes, a fast connection and a screen that stays on. It takes about 20 seconds.</p>
+    <button id="start">Start</button>
+    <p><small>If the browser asks for permission, please allow it. The results go only to the computer that sent you this page.</small></p>
+  </section>
+
+  <section id="tilting" hidden>
+    <h1>Tilt and shake the phone</h1>
+    <div class="field"><div id="ball"></div></div>
+    <p id="readings">No readings yet.</p>
+  </section>
+
+  <section id="swiping" hidden>
+    <h1>Swipe five times in the grey field</h1>
+    <div class="field" id="swipes">5</div>
+    <button class="quiet" id="skip">Skip this</button>
+  </section>
+
+  <section id="connecting" hidden>
+    <h1>One moment</h1>
+    <p>I'm measuring the connection.</p>
+  </section>
+
+  <section id="results" hidden>
+    <h1>This browser</h1>
+    <dl id="rows"></dl>
+    <p id="saved"></p>
+    <h2>Does the screen stay on?</h2>
+    <ol>
+      <li>Set your phone to turn off its screen after 30 seconds. On an iPhone, that's Settings &gt; Display &amp; Brightness &gt; Auto-Lock.</li>
+      <li>Tap the first button, put the phone down and look away. The screen should go off. Then unlock the phone.</li>
+      <li>Do the same with the second button. This time the screen should stay on.</li>
+    </ol>
+    <button id="without">1. Without help</button>
+    <button id="with">2. With a silent video</button>
+  </section>
+
+  <section id="waiting" hidden>
+    <h1>Don't touch the phone</h1>
+    <p id="countdown"></p>
+    <video id="video" src="awake.mp4" playsinline preload="auto" width="64" height="64"></video>
+  </section>
+</main>
+
+<script type="module">
+const $ = (id) => document.getElementById(id);
+const show = (id) => { for (const section of document.querySelectorAll('section')) section.hidden = section.id !== id; };
+const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+/** The result of an action, or the reason why it failed. */
+const attempt = async (action) => {
+  try {
+    return await action();
+  } catch (error) {
+    return `${error.name}: ${error.message}`;
+  }
+};
+const report = { browser: navigator.userAgent, address: location.origin, secure: isSecureContext, screen: [innerWidth, innerHeight, devicePixelRatio] };
+
+$('start').addEventListener('click', async () => {
+  // Browsers allow these only as an answer to a tap. So they all start right here, before anything has to wait.
+  const askMotion = attempt(() => (typeof DeviceMotionEvent === 'undefined' ? 'missing' : DeviceMotionEvent.requestPermission?.() ?? 'not needed'));
+  const askOrientation = attempt(() => (typeof DeviceOrientationEvent === 'undefined' ? 'missing' : DeviceOrientationEvent.requestPermission?.() ?? 'not needed'));
+  const askSound = attempt(async () => {
+    const audio = new AudioContext();
+    await Promise.race([audio.resume(), wait(1000)]);
+    return audio.state;
+  });
+  report.vibration = 'vibrate' in navigator ? navigator.vibrate(60) : 'missing';
+  report.permission = { motion: await askMotion, orientation: await askOrientation };
+  report.sound = await askSound;
+  report.fullScreen = 'requestFullscreen' in document.documentElement;
+  report.wakeLock = await attempt(async () => {
+    if (!navigator.wakeLock) return 'missing';
+    await (await navigator.wakeLock.request('screen')).release();
+    return 'works';
+  });
+  report.storage = await attempt(() => {
+    localStorage.setItem('phone-check', 'x');
+    return localStorage.getItem('phone-check') === 'x' ? 'works' : 'forgets';
+  });
+
+  show('tilting');
+  report.tilt = await measureTilt(5000);
+  show('swiping');
+  report.swipes = await measureSwipes();
+  show('connecting');
+  report.connection = await attempt(() => Promise.race([measureConnection(60), wait(15_000).then(() => 'no answer')]));
+  report.rows = describe();
+  await finish(report);
+});
+
+/** Counts the readings from the motion sensors. Some browsers send a single empty one, which doesn't count. */
+async function measureTilt(time) {
+  const result = { motion: { readings: 0, empty: 0 }, orientation: { readings: 0, empty: 0 }, samples: [] };
+  let first;
+  let last;
+  const onMotion = ({ accelerationIncludingGravity: g, interval }) => {
+    if (typeof g?.x !== 'number') return result.motion.empty++;
+    last = performance.now();
+    first ??= last;
+    result.motion.readings++;
+    result.motion.interval = interval;
+    if (result.motion.readings % 10 === 1) result.samples.push([Math.round(last - first), ...[g.x, g.y, g.z].map((value) => Math.round(value * 100) / 100)]);
+    $('ball').style.transform = `translate(${g.x * 0.8}rem, ${-g.y * 0.6}rem)`;
+    $('readings').textContent = `${result.motion.readings} readings`;
+  };
+  const onOrientation = ({ beta }) => { result.orientation[typeof beta === 'number' ? 'readings' : 'empty']++; };
+  addEventListener('devicemotion', onMotion);
+  addEventListener('deviceorientation', onOrientation);
+  await wait(time);
+  removeEventListener('devicemotion', onMotion);
+  removeEventListener('deviceorientation', onOrientation);
+  result.perSecond = last > first ? Math.round((result.motion.readings - 1) / (last - first) * 1000) : null;
+  return result;
+}
+
+/** Counts how often the browser reports the moving finger. */
+function measureSwipes() {
+  return new Promise((resolve) => {
+    const swipes = [];
+    let swipe = null;
+    const done = () => {
+      const rates = swipes.filter(({ moves, ms }) => moves > 2 && ms > 0).map(({ moves, ms }) => (moves - 1) / ms * 1000).sort((a, b) => a - b);
+      resolve({ swipes, perSecond: rates.length ? Math.round(rates[Math.floor(rates.length / 2)]) : null });
+    };
+    const field = $('swipes');
+    field.addEventListener('pointerdown', (event) => {
+      field.setPointerCapture(event.pointerId);
+      swipe = { moves: 0, points: 0, ms: 0, delay: 0, from: [event.clientX, event.clientY], first: null };
+    });
+    field.addEventListener('pointermove', (event) => {
+      if (!swipe) return;
+      swipe.first ??= event.timeStamp;
+      swipe.moves++;
+      swipe.points += event.getCoalescedEvents?.().length || 1;
+      swipe.ms = event.timeStamp - swipe.first;
+      swipe.delay = Math.max(swipe.delay, performance.now() - event.timeStamp);
+    });
+    const lift = (event) => {
+      if (!swipe) return;
+      const { from: [x, y], first, ...rest } = swipe;
+      swipes.push({ ...rest, dx: Math.round(event.clientX - x), dy: Math.round(event.clientY - y), end: event.type });
+      swipe = null;
+      field.textContent = 5 - swipes.length;
+      if (swipes.length === 5) done();
+    };
+    field.addEventListener('pointerup', lift);
+    field.addEventListener('pointercancel', lift);
+    $('skip').addEventListener('click', done);
+  });
+}
+
+/** Sends short messages back and forth over a WebSocket. */
+async function measureConnection(count) {
+  const socket = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/socket`);
+  await new Promise((resolve, reject) => {
+    socket.onopen = resolve;
+    socket.onerror = () => reject(new Error('the connection failed'));
+  });
+  const times = [];
+  for (let i = 0; i < count; i++) {
+    const sent = performance.now();
+    socket.send(String(i));
+    await new Promise((resolve) => { socket.onmessage = resolve; });
+    times.push(performance.now() - sent);
+    await wait(30);
+  }
+  socket.close();
+  times.sort((a, b) => a - b);
+  const at = (share) => Math.round(times[Math.floor(share * (count - 1))] * 10) / 10;
+  return { median: at(0.5), slow: at(0.95), slowest: at(1) };
+}
+
+/** One row per finding: what it is, whether it works, and the details. */
+function describe() {
+  const { secure, permission, tilt, swipes, connection, wakeLock, vibration, sound, storage } = report;
+  const finding = (what, works, good, bad) => [what, works ? 'yes' : 'no', works ? good : bad];
+  const noTilt = { missing: 'the browser hides the sensors', denied: 'permission denied' }[permission.motion] ?? `no readings (permission: ${permission.motion})`;
+  return [
+    finding('Tilt and shake', tilt.motion.readings, `${tilt.perSecond} readings per second`, noTilt),
+    finding('Swipes', swipes.perSecond, `${swipes.perSecond} readings per second`, 'nothing measured'),
+    finding('Live connection', connection.median !== undefined, `${connection.median} ms there and back, ${connection.slow} ms if slow`, connection),
+    finding('Official way to keep the screen on', wakeLock === 'works', 'works', wakeLock),
+    finding('Sound', sound === 'running', 'works after a tap', sound),
+    finding('Vibration', vibration === true, 'works after a tap', vibration === false ? 'refused' : vibration),
+    finding('Remembers things after a reload', storage === 'works', 'works', storage),
+    finding('Counts as secure', secure, 'yes', 'no, because this is plain HTTP'),
+  ];
+}
+
+/** Shows new findings below the earlier ones, and sends them to the computer. */
+async function finish(findings) {
+  $('rows').append(...findings.rows.map(([what, works, details]) => {
+    const [div, dt, dd] = ['div', 'dt', 'dd'].map((name) => document.createElement(name));
+    dt.textContent = what;
+    dd.textContent = `${works === 'yes' ? '✓' : '✗'} ${details}`;
+    dd.className = works;
+    div.append(dt, dd);
+    return div;
+  }));
+  show('results');
+  const response = await attempt(() => fetch('results', { method: 'POST', body: JSON.stringify(findings) }));
+  $('saved').textContent = response.ok ? 'The results are saved.' : `The results couldn't be saved: ${response.status ?? response}`;
+}
+
+$('without').addEventListener('click', () => watchScreen(false));
+$('with').addEventListener('click', () => watchScreen(true));
+
+/** Finds out if the screen goes off by itself. Browsers keep it on during a video, but only if the video has a sound track. */
+async function watchScreen(withVideo) {
+  const LENGTH = 90; // seconds
+  const video = $('video');
+  video.hidden = !withVideo;
+  show('waiting');
+  const playing = withVideo && attempt(() => Promise.race([video.play().then(() => 'plays'), wait(5000).then(() => "doesn't start")]));
+  // Safari lets the screen go off during videos that are set to repeat. So the page jumps back by hand.
+  const rewind = () => { if (video.currentTime > video.duration - 1) video.currentTime = 0; };
+  video.addEventListener('timeupdate', rewind);
+  const start = performance.now();
+  const seconds = () => Math.round((performance.now() - start) / 1000);
+  let wentOff = null;
+  const onChange = () => { if (document.hidden) wentOff ??= seconds(); };
+  document.addEventListener('visibilitychange', onChange);
+  while (seconds() < LENGTH && (wentOff === null || document.hidden)) {
+    $('countdown').textContent = `${LENGTH - seconds()} seconds left`;
+    await wait(500);
+  }
+  document.removeEventListener('visibilitychange', onChange);
+  video.removeEventListener('timeupdate', rewind);
+  const stopped = withVideo && video.paused;
+  video.pause();
+  const details = wentOff === null ? `stayed on for ${LENGTH} seconds` : `went off after ${wentOff} seconds`;
+  await finish({
+    browser: report.browser, secure: report.secure, video: withVideo ? { start: await playing, stopped } : 'none', wentOff,
+    rows: [[withVideo ? 'Screen with a silent video' : 'Screen without help', wentOff === null ? 'yes' : 'no', details]],
+  });
+}
+</script>
+</body>
+</html>

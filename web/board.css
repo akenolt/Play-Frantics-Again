@@ -1,0 +1,30 @@
+/* The page on the relay's own screen. People read it from a few steps away, so everything grows with the window. */
+body { padding: 3vmin 4vmin; font-size: clamp(14px, min(3.2vmin, 1.8vw), 36px); user-select: text; -webkit-user-select: text; }
+main { gap: 1em; padding: 0; }
+main > p { max-width: 44em; }
+h1 { font-size: 1.9em; }
+.small { font-size: 0.8em; }
+
+.invitation { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2em; align-items: center; width: 100%; max-width: 78em; text-align: left; }
+.invitation > div { display: flex; flex-direction: column; gap: 0.8em; max-height: 82vh; overflow: hidden auto; }
+.code { display: block; width: min(82vh, 44vw); border-radius: 0.8em; }
+.news { padding: 0.5em 0.8em; border-radius: 0.8em; background: var(--coral); color: var(--ink); font-weight: 700; overflow-wrap: anywhere; }
+
+.players { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(17em, 100%), 1fr)); gap: 0.5em; max-width: none; }
+.players.tight { font-size: 0.72em; }
+.players li { gap: 1em; padding: 0.5em 1em; }
+.players .face { --size: 3em; }
+.players li > div:nth-child(2) { flex: 1; min-width: 0; }
+.players strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.players .small { font-weight: 500; line-height: 1.25; }
+.players .away { background: none; box-shadow: inset 0 0 0 2px var(--panel); }
+.players .away .face { opacity: 0.5; }
+.sign { font-size: 1.4em; }
+
+@media (max-aspect-ratio: 1) {
+  body { font-size: clamp(14px, 3.2vmin, 36px); }
+  .invitation { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+  .invitation > div { align-items: center; width: 100%; max-height: none; overflow: visible; }
+  .code { width: min(90vw, 46vh); }
+  .players { text-align: left; }
+}

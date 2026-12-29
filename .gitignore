@@ -1,0 +1,49 @@
+# Nothing from the game or its app belongs in this repository, and neither do recordings of real parties: they contain names, photos and
+# addresses. This list is broad on purpose, because a missing rule is worse than an extra one.
+/captures/*
+!/captures/README.md
+/reference/
+/analysis/
+*.pcap
+*.pcapng
+*.cap
+*.apk
+*.apks
+*.xapk
+*.aab
+*.ipa
+*.obb
+*.so
+*.dex
+*.assets
+*.bundle
+global-metadata.dat
+
+# What the relay remembers: the address of the page, and a secret key.
+/settings.json
+
+# Keys, certificates and secrets.
+*.pem
+*.key
+*.crt
+*.cer
+*.csr
+*.p12
+*.pfx
+.env
+.env.*
+!.env.example
+
+# Everything about your own set-up, such as addresses and notes. CLAUDE.local.md leads Claude to it.
+/local/
+/CLAUDE.local.md
+
+# Build output and tools.
+node_modules/
+dist/
+coverage/
+*.log
+
+# Operating system files.
+.DS_Store
+Thumbs.db
