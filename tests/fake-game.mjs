@@ -1,7 +1,7 @@
 // What the fake console does once somebody starts the game: Friendless Runner, a walk, Kings of the Hill, another walk, and then again.
 // On the way, the fox calls somebody, or two animals play Backstabbers' Dilemma. The screens, their order and the pauses come from our
 // recordings, see friendless-runner.mjs, kings-of-the-hill.mjs and between-games.mjs. Of a few other minigames, it only has the question
-// that comes before each round.
+// that comes before each round. Only The Grand Finale ends the game.
 //
 // There is no track, no hill, and nothing to see. Instead, somebody else says what happens to the animals: a test with the events of a
 // recording, or the Referee in fake-referee.mjs.
@@ -32,7 +32,7 @@ const ITEMS = [4, 0, 10];
 /** The state that shows a screen. */
 const screen = (name) => ({ screen: Number(Object.keys(SHARED_SCREENS).find((number) => SHARED_SCREENS[number] === name)) });
 // These screens belong to one level.
-const [NEXT_GAME, BIDDING, BID_MADE, ITEM_WON, ITEM_LOST, PHONE_RINGS] = [23, 22, 23, 24, 25, 22].map((screen) => ({ screen }));
+const [NEXT_GAME, BIDDING, BID_MADE, ITEM_WON, ITEM_LOST, PHONE_RINGS, MAKE_CHARACTER] = [23, 22, 23, 24, 25, 22, 22].map((screen) => ({ screen }));
 /** For nobody, one or two crowns in Backstabbers' Dilemma. */
 const WON = [25, 24, 23].map((screen) => ({ screen }));
 /** The secret missions come in this order. The first one is the one from our recording. */
@@ -83,8 +83,8 @@ export class Game {
   #next = { at: 0 };
 
   /**
-   * `stage` is the fake console. With a pace of 0.5, all pauses are only half as long. `minigames` come in this order, again and again. The
-   * `scenes` do the same on the way from one to the next, and then there's one walk without any.
+   * `stage` is the fake console. With a pace of 0.5, all pauses are only half as long. `minigames` come in this order, again and again, or until
+   * The Grand Finale. The `scenes` do the same on the way from one to the next, and then there's one walk without any.
    */
   constructor(stage, people, { pace, minigames, scenes }) {
     this.#stage = stage;
@@ -206,6 +206,7 @@ export class Game {
         Object.assign(this, { minigame, round: 0 });
         yield* minigame in plays ? plays[minigame]() : this.#question(minigame);
         this.minigame = null;
+        if (minigame === 'Final') return yield* this.#goBack();
         yield* this.#walk(minigames[(i + 1) % minigames.length]);
       }
     }
@@ -375,7 +376,38 @@ export class Game {
       yield 7.6;
     }
     this.#crown((runner) => runner.coins);
-    yield 13;
+    yield level === 'Final' ? 6.5 : 13;
+  }
+
+  /**
+   * After The Grand Finale, the avatar screen comes back. The PS5 still knows everybody's animal, photo and name, so it says at once that they
+   * are done. But all characters are in boxes again, and the next game has to wait until everybody has opened theirs (likely).
+   */
+  *#goBack() {
+    this.#stage.change(this.people, screen('WATCH_TV'));
+    yield 30.4;
+    this.#stage.change(this.people, screen('NOTHING'));
+    yield 3.2;
+    this.runners = this.people.filter((person) => person.link);
+    const { people } = this;
+    this.#stage.openLevel('Cust', people);
+    yield 0.35;
+    this.#sendFullStates();
+    this.#sendFullStates();
+    this.#stage.change(people, { joined: people.map((person) => person.id), ...screen('NOTHING') });
+    this.#sendFullStates();
+    const takenAnimals = Uint8Array.from(people, (person) => person.animal);
+    this.#stage.change(people, { takenAnimals, isDone: true, ...screen('WATCH_TV') });
+    for (const person of people) Object.assign(person, { coins: 0, crowns: 0, color: undefined, shakes: 0 });
+    yield* this.#arrive();
+    yield 0.03;
+    this.#stage.change(people, { coins: 0, crowns: 0 });
+    yield 0.08;
+    this.#stage.change(people, { takenAnimals });
+    this.#sendFullStates();
+    yield 0.04;
+    this.#stage.change(people, { noSabotage: true, ...MAKE_CHARACTER });
+    this.#stage.endGame();
   }
 
   /** Between two games, the animals walk to the next one. The PS5 waits there until every phone has said that its player is ready. */

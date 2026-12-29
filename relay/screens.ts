@@ -42,6 +42,8 @@ export interface Own {
   readonly name: string;
   /** The player has confirmed the animal. */
   readonly confirmed: boolean;
+  /** The player has shaken often enough to open the box. */
+  readonly opened: boolean;
   /** The player likes how the character looks. */
   readonly keepsLook: boolean;
   /** The sabotage that the player can use now. */
@@ -102,12 +104,15 @@ function avatarScreen(session: Session, own: Own): Screen {
   const { takenAnimals, isDone, joined, noShaking } = session.state('Cust');
   const screen = session.screen('Cust');
   const allDone = screen === 'ALL_DONE';
+  // After The Grand Finale, the console says at once that everybody is done, because it still knows their names and photos. But all
+  // characters are in boxes again, and the next game can't start until the last one is open (likely).
+  const isOut = allDone || (isDone && own.opened);
   // For the console, a character is finished as soon as it's out of the box, and after the last one, it goes on at once. The phone doesn't.
-  if ((isDone || allDone) && !own.keepsLook && !noShaking) return { name: 'look' };
+  if (isOut && !own.keepsLook && !noShaking) return { name: 'look' };
   if (allDone) return { name: 'start', players: playersOf(session, joined, own) };
   if (noShaking) return { name: 'watch', game: null, missing: false }; // the game has started
   if (screen !== 'MAKE_CHARACTER') return { name: 'connecting', trouble: null }; // about to come
-  if (isDone) return { name: 'waiting' };
+  if (isOut) return { name: 'waiting' };
   if (own.confirmed) return { name: 'box' };
   const mine = animalOf(session);
   if (mine === null) return { name: 'connecting', trouble: null }; // the console is about to choose one

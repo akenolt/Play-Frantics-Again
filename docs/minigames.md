@@ -86,4 +86,4 @@ node relay/main.ts --demo rocket
 node relay/main.ts --demo final
 ```
 
-To see the photos of the others, use `--demo rocket` and join with two phones, or with a phone and a browser on the computer. To hear the fox's call, use `--demo trappy`. It comes about a minute after the start.
+To see the photos of the others, use `--demo rocket` and join with two phones, or with a phone and a browser on the computer. To hear the fox's call, use `--demo trappy`. It comes about a minute after the start. To try a second game, use `--demo final`. After the skip button, it takes about 45 seconds until everybody can choose an animal again.

@@ -225,6 +225,13 @@ export class FakeConsole {
     this.#updateFinished();
   }
 
+  /** The avatar screen is back. From now on, everything is like before the first game. */
+  endGame() {
+    this.#lobby = this.game.runners.filter((seat) => seat.link);
+    for (const [id, seat] of this.seats) if (seat.isComputer) this.seats.delete(id);
+    this.game = null;
+  }
+
   /** Adds a player that the console itself controls. */
   addComputer() {
     const seat = { id: `computer-${this.seats.size}`.padEnd(36, '0'), link: null, isComputer: true, photo: NO_PHOTO, animal: -1, coins: 0, crowns: 0 };

@@ -125,6 +125,35 @@ for (const [scene, title, timeline] of [['Secret', 'secret mission', betweenGame
   });
 }
 
+test('the same way back to the avatar screen after The Grand Finale as with the PS5 on 2026-12-22', () => {
+  const { AFTER_THE_FINALE } = betweenGames;
+  const simulation = new Simulation({ minigames: ['Final'], animals: [0], referee: null });
+  const player = simulation.join({ playerId: PLAYER, name: 'PERSON', animal: 0, photo: new Uint8Array(2894) });
+  const send = (level, name, seconds, values = {}) => { player.session.send(level, name, values, simulation.now); simulation.run(seconds); };
+  simulation.run(15);
+  send('Cust', 'StartGame', 30);
+  send('Final', 'ReadyButton', 10);
+  send('Final', 'SkipButton', 5);
+  assert.equal(player.session.screen('Final'), 'GAME_WON');
+  simulation.console.game.runners[0].crowns = 2;
+  while (simulation.console.level === 'Final') simulation.run(0.01);
+  const start = simulation.now;
+  simulation.run(9);
+  // Our player says a bit earlier that it has loaded the level.
+  const isTheirs = ([, , name]) => name !== 'ScenesLoaded';
+  const said = conversation(player, { [PLAYER]: 'PERSON' }).filter(([time]) => time >= start - 10).filter(isTheirs);
+  const expected = AFTER_THE_FINALE.filter(isTheirs);
+  const withoutTutorial = ([, from, name, { asTutorial, ...values }]) => [from, name, values];
+  assert.deepEqual(said.map(withoutTutorial), expected.map(withoutTutorial));
+  for (const [i, [time]] of said.entries()) assert.ok(Math.abs((time - start) / 1000 - expected[i][0]) < 0.5);
+
+  for (let i = 0; i < 3; i++) send('Cust', 'Shake', 0.3);
+  assert.equal(player.session.screen('Cust'), 'ALL_DONE');
+  send('Cust', 'StartGame', 30);
+  assert.equal(player.session.state('Final').wantsReady, true, 'the next game has begun');
+  assert.deepEqual([player.session.state('Final').crowns, simulation.console.game.runners.length], [0, 3]);
+});
+
 test("in Backstabbers' Dilemma, whoever lets go alone gets both crowns", () => {
   const crowns = (first, second) => {
     const { simulation, players, all } = onTheWay('Prison', 2);

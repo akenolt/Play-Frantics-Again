@@ -52,8 +52,10 @@ const PHOTO = 1000;
 const FIRST_SHAKE = 1000;
 /** The app sends at most four shakes per second. */
 const NEXT_SHAKE = 250;
-/** So many shakes can wait for their turn. The box needs three. After that, the look shouldn't go on changing when the player has stopped. */
-const mostShakes = ({ name }: Screen): number => (name === 'box' ? 3 : name === 'look' ? 1 : 0);
+/** So many shakes open the box. */
+const SHAKES = 3;
+/** So many can wait for their turn. After the box, the look shouldn't go on changing when the player has stopped. */
+const mostShakes = ({ name }: Screen): number => (name === 'box' ? SHAKES : name === 'look' ? 1 : 0);
 /** What only counts once on a screen, so that a double tap does no harm. If the console doesn't react, the player can try again after a while. */
 const ONCE: readonly Action['type'][] = ['start', 'ready', 'sabotage', 'launch', 'bid', 'give', 'trap'];
 const TRY_AGAIN = 2000;
@@ -64,7 +66,8 @@ const TILT_LOST = 500;
 
 interface CurrentScreen { readonly screen: string | null; readonly weapon: number | null; readonly over: number; readonly answered: boolean }
 const NO_SCREEN: CurrentScreen = { screen: null, weapon: null, over: Infinity, answered: false };
-const NEW_AVATAR = { photoDue: Infinity, photoTaken: false, confirmed: false, shakes: 0, nextShake: Infinity, keepsLook: false };
+/** `shakes` are those that still wait, and `sent` are those that the console has got. */
+const NEW_AVATAR = { photoDue: Infinity, photoTaken: false, confirmed: false, shakes: 0, sent: 0, nextShake: Infinity, keepsLook: false };
 
 /** Aiming, or pointing at somebody, doesn't decide anything yet. */
 function decides(action: Action): boolean {
@@ -206,8 +209,8 @@ export class Seat {
 
   get screen(): Screen {
     if (this.#line?.connection.state !== 'connected' || this.#line.session.levels.length === 0) return { name: 'connecting', trouble: this.#trouble };
-    const [{ confirmed, keepsLook }, { weapon, answered }] = [this.#avatar, this.#current];
-    return screenOf(this.#line.session, { name: this.name, confirmed, keepsLook, weapon, answered });
+    const [{ confirmed, sent, keepsLook }, { weapon, answered }] = [this.#avatar, this.#current];
+    return screenOf(this.#line.session, { name: this.name, confirmed, opened: sent >= SHAKES, keepsLook, weapon, answered });
   }
 
   get progress(): Progress {
@@ -326,11 +329,15 @@ export class Seat {
     avatar.shakes = Math.min(avatar.shakes, mostShakes(this.screen));
     if (avatar.shakes > 0 && now >= avatar.nextShake) {
       avatar.shakes--;
+      avatar.sent++;
       avatar.nextShake = now + NEXT_SHAKE;
       session.send('Cust', 'Shake', {}, now);
     }
     if (session.screen('Cust') !== 'MAKE_CHARACTER') return;
-    if (avatar.photoDue === Infinity) avatar.photoDue = now + PHOTO;
+    if (avatar.photoDue === Infinity) {
+      avatar.photoDue = now + PHOTO;
+      avatar.photoTaken = session.state('Cust').isDone === true; // the console still has the one from the last game
+    }
     if (!avatar.photoTaken && now >= avatar.photoDue) {
       avatar.photoTaken = true;
       session.send('Cust', 'PhotoReady', {}, now);

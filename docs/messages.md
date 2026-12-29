@@ -106,7 +106,7 @@ These 24 fields exist in every level:
 | 8 | timerSeconds | float | Always 1 so far. For the screen COUNTDOWN (likely). |
 | 9 | hasTimer | bool | Always true so far. The same (likely). |
 | 10 | wantsTilt | bool | The phone should send how it's [tilted](protocol.md#tilt) |
-| 11 | isDone | bool | The player's character is finished |
+| 11 | isDone | bool | The player's character is finished, or the console still has the photo and the name from [the last game](protocol.md#the-next-game) |
 | 12 | playing | text list | The IDs of all who take part |
 | 13 | isFull | bool | This is a [full state](protocol.md#state-messages) |
 | 14 | asTutorial | bool | The minigame begins with a [practice round](protocol.md#starting-a-minigame) |

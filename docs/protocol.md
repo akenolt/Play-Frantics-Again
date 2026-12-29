@@ -147,7 +147,7 @@ When all players are finished, the console switches their phones to the screen `
 
 - The order of the messages, the console's answers, and that three shakes are enough
 - More shakes may follow, even after `ALL_DONE`. In the recording, there were four, with pauses of 0.27 to 0.41 seconds, and `ALL_DONE` came 0.07 seconds after the third one.
-- After the finale, the console returned to this screen, and the phone stayed connected without joining again.
+- After the finale, the console returned to this screen, and the phone stayed connected without joining again. Then the boxes are closed again, see [The next game](#the-next-game).
 - A player who already has an animal keeps it when taking the photo.
 - The console refuses an animal that somebody else has. It answers with a full state in which `gotAnimal` is false. The player keeps the animal from before, and the others hear nothing.
 
@@ -429,7 +429,18 @@ The last level of an evening. **Confirmed** by the recording, in which one perso
 1. After `ReadyButton`, the TV tells a story for 39 seconds. Then comes an [auction](#auctions) for the items that the animals use in the finale.
 2. `HOLD_STEADY` follows, and after it six times `BIG_BUTTON` with short breaks. The button uses the item or makes the animal jump (**likely**).
 3. A player who is out sees `OUT` and comes back a few seconds later.
-4. `GAME_WON` comes at the end, and 40 seconds later, the console returns to the avatar screen by itself. The players keep their characters: `isDone` is already true.
+4. `GAME_WON` comes at the end. 40 seconds later, the console returns to the avatar screen by itself.
+
+### The next game
+
+After The Grand Finale, the avatar screen comes back. **Confirmed** by the recording:
+
+- The console still knows the player's animal, photo and name. It sends them again, and sets the crowns back to 0.
+- It says `isDone` at once, and a second later `MAKE_CHARACTER`. But nothing more came in the 8 seconds until the recording ended, not even `ALL_DONE`, although there was only one player. In the first game, `ALL_DONE` came 0.07 seconds after the third shake.
+
+**Likely:** all characters are in boxes again, and the next game can only start when everybody has shaken theirs out. So `isDone` only means here that the console has the photo and the name. Before that, the players may pick another animal, and then the phone sends `PhotoAndName` once more, but no `PhotoReady`. The console counts the shakes from the beginning, so the phone has to count them too.
+
+So far, we've only tried this with the fake console.
 
 ### How values are written
 
@@ -527,6 +538,7 @@ The console can make a phone vibrate, with the message `Buzz`. That's rare: 14 t
 
 - Whether a PS4 behaves like our PS5, and with which version of the game
 - Whether a running game goes on without a player who stays away for longer than a minute
+- How [the next game](#the-next-game) of an evening begins. Our recording ends before that.
 - What the others hear when somebody leaves during a game. So far, we only know it from the avatar screen.
 - What happens when somebody leaves the avatar screen while others are still busy there. If all others are done, they probably get `ALL_DONE` (**guess**).
 - Whether any minigame uses a button number other than 0

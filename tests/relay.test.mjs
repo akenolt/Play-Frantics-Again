@@ -440,30 +440,41 @@ test('knows a photo by its format and its measurements', () => {
   assert.equal(isPhoto(photo, 6499), false, 'too long');
 });
 
-test('phones vanish at random moments and come back, and nobody loses anything', () => {
-  for (let seed = 1; seed <= 12; seed++) {
-    const party = new Party({ seed, wifi: [1, 80] });
-    const phones = ['Anna', 'Ben', 'Cleo', 'Dora'].slice(0, 1 + seed % 4).map((name) => party.phone(name));
-    const back = new Map();
-    const random = (() => { let n = seed; return () => { n = (n * 16807) % 2147483647; return n / 2147483647; }; })();
-    let outages = 0;
-    party.runUntil(() => phones.every((phone) => phone.view?.animal), 10); // whoever comes after the start of the game has to wait
-    party.runUntil(() => {
-      for (const phone of phones) {
-        if (phone.online && random() < 0.004) {
-          phone.vanish(random() < 0.5);
-          back.set(phone, party.now + 500 + 20_000 * random());
-          outages++;
-        } else if (!phone.online && party.now >= back.get(phone)) phone.connect();
-      }
-      return phones.every(isOver);
-    }, 900);
-    assert.ok(outages > phones.length, `seed ${seed}: ${outages} outages`);
-    const introductions = party.console.log.filter((entry) => entry.name === 'Hello');
-    assert.equal(introductions.length, phones.length, `seed ${seed}: the console didn't notice anything`);
-    assert.deepEqual(party.console.game.runners.slice(0, phones.length).map((runner) => runner.id).sort(), phones.map(idOf).sort());
-  }
-});
+/** Runs until something is true, while phones vanish at random moments and come back soon. Returns how often that has happened. */
+function runWithOutages(party, phones, seed, condition) {
+  const back = new Map();
+  const random = (() => { let n = seed; return () => { n = (n * 16807) % 2147483647; return n / 2147483647; }; })();
+  let outages = 0;
+  party.runUntil(() => {
+    for (const phone of phones) {
+      if (phone.online && random() < 0.004) {
+        phone.vanish(random() < 0.5);
+        back.set(phone, party.now + 500 + 20_000 * random());
+        outages++;
+      } else if (!phone.online && party.now >= back.get(phone)) phone.connect();
+    }
+    return condition();
+  }, 900);
+  return outages;
+}
+
+for (const [title, options, isEnough] of [
+  ['phones vanish at random moments and come back, and nobody loses anything', {}, (party) => party.phones.every(isOver)],
+  ['the same goes for the way from one game to the next', { minigames: ['Final'], scenes: [] }, (party) => heard(party, 'StartGame').length === 4],
+]) {
+  test(title, () => {
+    for (let seed = 1; seed <= 12; seed++) {
+      const party = new Party({ seed, wifi: [1, 80], ...options });
+      const phones = ['Anna', 'Ben', 'Cleo', 'Dora'].slice(0, 1 + seed % 4).map((name) => party.phone(name));
+      party.runUntil(() => phones.every((phone) => phone.view?.animal), 10); // whoever comes after the start of the game has to wait
+      const outages = runWithOutages(party, phones, seed, () => isEnough(party));
+      assert.ok(outages > phones.length, `seed ${seed}: ${outages} outages`);
+      assert.equal(heard(party, 'Hello').length, phones.length, `seed ${seed}: the console didn't notice anything`);
+      assert.deepEqual(party.console.game.runners.slice(0, phones.length).map((runner) => runner.id).sort(), phones.map(idOf).sort());
+      assert.equal(heard(party, 'PhotoReady').length, phones.length, 'only before the first game');
+    }
+  });
+}
 
 test('a phone that stays away for long leaves the game, so that the others can go on', () => {
   const party = new Party();
@@ -642,6 +653,23 @@ test('the character waits for the others, and quick taps still count as three sh
   assert.deepEqual(anna.view.screen.players.map((player) => [player.name, player.animal]), [['Anna', 'Swine'], ['Ben', 'Horse']]);
 });
 
+test('the box stays closed if the console has missed a shake', () => {
+  const party = new Party();
+  const [anna] = ['Anna', 'Ben'].map((name) => patientPhone(party, name));
+  const seat = party.console.seats.get(idOf(anna));
+  const shakeThreeTimes = () => {
+    for (let i = 0; i < 3; i++) anna.send({ type: 'shake' });
+    party.run(3);
+    return [heard(party, 'Shake').length, anna.view.screen.name];
+  };
+  anna.send({ type: 'confirm' });
+  party.run(0.1);
+  seat.complete = false; // as if the photo was still on its way
+  assert.deepEqual(shakeThreeTimes(), [3, 'box']);
+  seat.complete = true;
+  assert.deepEqual(shakeThreeTimes(), [6, 'look']);
+});
+
 test('after the box, each shake changes the look until the player likes it, also if everybody else is ready', () => {
   const party = new Party();
   const anna = patientPhone(party, 'Anna');
@@ -720,6 +748,52 @@ test('whoever has to join the console again also chooses the look again', () => 
   unpack(party, anna);
   party.run(5);
   assert.equal(anna.view.screen.name, 'look');
+});
+
+test('after The Grand Finale, everybody opens a box again, and then the next game can start', () => {
+  const party = new Party({ minigames: ['Final'], scenes: [] });
+  const [anna, ben] = ['Anna', 'Ben'].map((name) => party.phone(name));
+  party.runUntil(() => isOver(anna));
+  for (const phone of [anna, ben]) Object.assign(phone, { busy: false, screens: [] });
+  party.runUntil(() => anna.view.screen.name === 'animal' && ben.view.screen.name === 'animal');
+  assert.deepEqual([anna.screens, party.room.guests.map(({ state }) => state)], [['watch', 'connecting', 'animal'], ['animal', 'animal']]);
+  assert.deepEqual([anna, ben].map(({ view }) => view.animal), ['Swine', 'Horse'], 'the console still knows their animals');
+  ben.send({ type: 'animal', animal: 4 });
+  party.run(0.1);
+  unpack(party, ben);
+  party.run(0.1);
+  assert.deepEqual([anna, ben].map(({ view }) => [view.screen.name, view.animal]), [['animal', 'Swine'], ['look', 'Cow']]);
+  ben.send({ type: 'keep' });
+  party.run(5);
+  assert.deepEqual([anna, ben].map(({ view }) => view.screen.name), ['animal', 'waiting'], 'the console waits for Anna, although it says that she is done');
+  anna.send({ type: 'confirm' });
+  party.run(0.5);
+  assert.equal(anna.view.screen.name, 'box');
+  for (const phone of [anna, ben]) phone.busy = true;
+  party.runUntil(() => isOver(anna));
+  assert.deepEqual(anna.screens.slice(2, 6), ['animal', 'box', 'look', 'start']);
+  assert.deepEqual(['PhotoReady', 'PhotoAndName', 'StartGame'].map((name) => heard(party, name).length), [2, 4, 2], 'nobody takes a second photo');
+  assert.deepEqual([...party.console.seats.values()].filter((seat) => seat.link).map(({ name }) => name).toSorted(), ['Anna', 'Ben']);
+});
+
+test('the next game does not wait for those who have left, and somebody new can join', () => {
+  const party = new Party({ minigames: ['Final'], scenes: [] });
+  const [anna, ben] = ['Anna', 'Ben'].map((name) => party.phone(name));
+  party.runUntil(() => anna.view?.screen.name === 'skip');
+  const cleo = party.phone('Cleo');
+  party.run(3);
+  assert.deepEqual(cleo.view.screen, { name: 'connecting', trouble: 'no room' }, 'too late for the first game');
+  ben.busy = cleo.busy = false;
+  party.runUntil(() => ben.view.screen.name === 'animal' && cleo.view.screen.name === 'animal');
+  assert.equal(heard(party, 'PhotoReady').length, 3, 'Cleo needs a photo');
+  ben.vanish();
+  unpack(party, cleo);
+  cleo.send({ type: 'keep' });
+  party.run(30);
+  assert.deepEqual([anna, cleo].map((phone) => phone.view.screen.name), ['waiting', 'waiting'], 'Ben may still come back');
+  party.runUntil(() => anna.view.screen.name === 'ready', 60);
+  assert.deepEqual([anna, cleo].map((phone) => phone.view.screen.name), ['ready', 'ready']);
+  assert.deepEqual(party.console.game.runners.filter((runner) => runner.link).map((runner) => runner.name).toSorted(), ['Anna', 'Cleo']);
 });
 
 test('says what is wrong with the console, and gets in as soon as it works', () => {
