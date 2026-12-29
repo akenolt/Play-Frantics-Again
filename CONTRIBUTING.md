@@ -71,7 +71,7 @@ A recording can also become a test. This keeps the messages and removes everythi
 node tools/keep-evening.mjs captures/evening.pcapng > tests/evenings/2026-12-24.jsonl
 ```
 
-From then on, the [tests](tests/evenings.test.mjs) play this evening again.
+From then on, the [tests](tests/evenings.test.mjs) play this evening again. The first time, they fail and print how each player was doing during the evening. If that's right, add it to `STATES` in the test.
 
 ## The phone check
 

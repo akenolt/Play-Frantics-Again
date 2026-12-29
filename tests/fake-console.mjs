@@ -204,6 +204,7 @@ export class FakeConsole {
     if (game) Object.assign(seat, { link, returning: true });
     else this.seats.set(id, Object.assign(seat, { link, name: '?', shakes: 0, complete: false, coins: 0, crowns: 0, state: newState('Cust'), changes: {}, news: false }));
     link.playerId = id;
+    if (game?.isRecorded) return; // the recording also has everything that follows
     this.send(seat, 'SpawnFinished', { state: 0 });
     this.send(seat, 'SpawnFinished', { state: 1 });
     const { photo } = seat;

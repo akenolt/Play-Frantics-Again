@@ -1,6 +1,6 @@
 // Plays whole evenings with a real PS5 again, from what tools/keep-evening.mjs has kept of the recordings. The fake console says what the
-// PS5 said, at the same times, and the phone does what the player did. The relay has to tell the console the same as on that evening. Only
-// one thing is new: since 2026-12-29, players also say when they like the look of their character, but the console doesn't hear that.
+// PS5 said, at the same times, and the phones do what the players did. The relay has to tell the console the same as on that evening. Only
+// one thing isn't in the recordings: when the players said that they liked the look of their character, because the console doesn't hear that.
 
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -14,8 +14,10 @@ const SCREEN_WIDTH = 1125;
 const PHOTO = Uint8Array.of(1);
 /** The recorded times are those at the relay. A message from the phone takes this many seconds to get there. */
 const WAY = 0.01;
+/** So many seconds before the console heard from a phone for the first time, the player joined. */
+const JOINING = 0.1;
 
-/** What the player did to make the relay send a message. The relay sends the other ones by itself. */
+/** What a player did to make the relay send a message. The relay sends the other ones by itself. */
 const ACTIONS = {
   PickAnimal: ({ animal }) => ({ type: 'animal', animal }),
   PhotoAndName: () => ({ type: 'confirm' }),
@@ -30,20 +32,30 @@ const ACTIONS = {
   Bid: ({ coins, item }) => ({ type: 'bid', coins, item }),
   HideTrap: ({ x, y }, { view: { screen: { rows } } }) => ({ type: 'trap', row: rows.length - 1 - y, column: x }),
   Sabotage: ({ victim }) => ({ type: 'sabotage', victim }),
+  Leave: () => ({ type: 'leave' }),
 };
+/** How the players were doing, for the list on the relay's own screen. Each state is there only once in a row. */
+const STATES = {
+  '2026-12-24': ['joining animal box look ready in'],
+  // After The Grand Finale, the first one made a new character, the second one left, and the third one did nothing more.
+  '2026-12-29': ['animal box look ready', 'animal gone', 'animal'].map((afterwards) => `joining animal box look ready in joining ${afterwards}`),
+};
+
+/** These aren't messages of the game: the greeting of our connection, and our own note that a phone was gone. */
+const NOT_IN_GAME = ['Ready', 'Hello', 'Leave'];
 
 /** Takes the place of the game in the fake console. It only listens, and says what the PS5 said. */
 class RecordedGame {
-  heard = [];
+  isRecorded = true;
   runners;
   #stage;
   #lines;
 
-  constructor(stage, id, lines) {
+  constructor(stage, ids, lines) {
     this.#stage = stage;
     this.#lines = [...lines];
-    this.runners = [{ id, animal: -1, photo: PHOTO, name: '?', link: null }];
-    stage.seats.set(id, this.runners[0]);
+    this.runners = ids.map((id) => ({ id, animal: -1, photo: PHOTO, name: '?', link: null, heard: [] }));
+    for (const runner of this.runners) stage.seats.set(runner.id, runner);
   }
 
   /** When the evening began. */
@@ -51,59 +63,74 @@ class RecordedGame {
     return this.#stage.log[0]?.now;
   }
 
-  receive(_, { name, level, values }) {
-    if (name !== 'Tilt') this.heard.push([(this.#stage.log.at(-1).now - this.start) / 1000, level ? `${level.name}.${name}` : name, values]);
+  receive({ heard }, { name, level, values }) {
+    if (name !== 'Tilt') heard.push([(this.#stage.log.at(-1).now - this.start) / 1000, level ? `${level.name}.${name}` : name, values]);
   }
 
   tick(now) {
     while (this.#lines.length > 0 && now >= this.start + this.#lines[0][0] * 1000) {
-      const [, , title, values] = this.#lines.shift();
+      const [, id, , title, values] = this.#lines.shift();
       const [name, level] = title.split('.').reverse();
-      this.#stage.send(this.runners[0], name, values, level);
+      this.#stage.send(this.#stage.seats.get(id), name, values, level);
     }
   }
 }
 
 for (const file of readdirSync(FOLDER)) {
-  test(`the relay plays the evening of ${file.slice(0, 10)} again`, () => {
-    const party = new Party({ referee: null });
-    const phone = party.phone('PERSON');
-    phone.busy = false;
-    const id = playerId('key-of-PERSON'.padEnd(24, '-'));
-    /** How the player is doing, for the list on the relay's own screen. Each state is there only once in a row. */
-    const states = [];
-    const receive = phone.receive.bind(phone);
-    phone.receive = (message) => {
-      receive(message);
-      if (phone.view.screen.name === 'look') phone.send({ type: 'keep' });
-      const [{ state }] = party.room.guests;
-      if (state !== states.at(-1)) states.push(state);
-    };
-    const evening = readFileSync(new URL(file, FOLDER), 'utf8').trim().split('\n').map((line) => JSON.parse(line, (key, value) => {
-      if (value === 'PERSON') return id;
+  const day = file.slice(0, 10);
+  test(`the relay plays the evening of ${day} again`, () => {
+    const lines = readFileSync(new URL(file, FOLDER), 'utf8').trim().split('\n');
+    const ids = new Map(lines.map((line) => JSON.parse(line)[1]).map((name) => [name, playerId(`key-of-${name}`.padEnd(24, '-'))]));
+    const evening = lines.map((line) => JSON.parse(line, (key, value) => {
+      if (ids.has(value)) return ids.get(value);
       if (typeof value === 'string' && value.startsWith('0x')) return new Uint8Array(Buffer.from(value.slice(2), 'hex'));
       if (key === 'photo') return PHOTO; // big ones would come late a second time
       return value?.id && value.photo ? { ...value, name: '?', game: '', session: '' } : value;
     }));
-    const { console: other = [], phone: own } = Object.groupBy(evening, ([, from]) => from);
-    // The fake console greets the player itself.
-    const game = party.console.game = new RecordedGame(party.console, id, other.slice(other.findIndex(([, , name]) => name === 'SceneList') + 1));
-    party.runUntil(() => game.start !== undefined);
+    const { console: said, phone: done } = Object.groupBy(evening, ([, , from]) => from);
+    const party = new Party({ referee: null });
+    const game = party.console.game = new RecordedGame(party.console, [...ids.values()], said);
 
-    for (const [time, , title, values] of own) {
-      party.run(time - WAY - (party.now - game.start) / 1000);
-      assert.ok(!phone.view?.screen.missing, `the page knows what to show at ${time} s`);
+    const players = new Map([...ids].map(([name, id]) => [id, { name, phone: null, states: [], own: done.filter(([, who]) => who === id) }]));
+    const watch = () => {
+      for (const { name, phone, states } of players.values()) {
+        const { state } = party.room.guests.find((guest) => guest.name === name) ?? { state: 'gone' };
+        if (phone && state !== states.at(-1)) states.push(state);
+      }
+    };
+    /** Players shake as long as they want. Then they say that they like their look, and the relay takes no shake after that. */
+    const keepLook = ({ phone, own }) => { if (phone.view.screen.name === 'look' && !own[0]?.[3].endsWith('.Shake')) phone.send({ type: 'keep' }); };
+    const join = (player) => {
+      const { name } = player;
+      const phone = player.phone = party.phone(name);
+      phone.busy = false;
+      const receive = phone.receive.bind(phone);
+      phone.receive = (message) => {
+        receive(message);
+        assert.ok(!phone.view.screen.missing, `the page knows what to show at ${(party.now - game.start) / 1000} s`);
+        keepLook(player);
+        watch();
+      };
+    };
+
+    for (const [time, id, , title, values] of done) {
+      const player = players.get(id);
+      if (game.start !== undefined) party.run(time - (player.phone ? WAY : JOINING) - (party.now - game.start) / 1000);
+      if (!player.phone) join(player);
+      if (game.start === undefined) party.runUntil(() => game.start !== undefined);
+      const { phone, own } = player;
+      own.shift();
       const action = ACTIONS[title.split('.').at(-1)];
       if (action) phone.send(action(values, phone));
     }
     party.run(1);
-    assert.deepEqual(states, ['joining', 'animal', 'box', 'look', 'ready', 'in'], 'also while the player waits for the others in a game');
 
+    assert.deepEqual([...players.values()].map(({ states }) => states.join(' ')), STATES[day], 'also while the players wait for the others in a game');
     const comparable = ([title, { weapon, name, photo, ...values }]) => [title, values]; // the relay picks the sabotage at random
-    assert.deepEqual(game.heard.map(([, ...message]) => comparable(message)), own.slice(2).map(([, , ...message]) => comparable(message)));
-    for (const [i, [time, title]] of game.heard.entries()) {
-      const [expected] = own[i + 2];
-      assert.ok(Math.abs(time - expected) < (i === 0 ? 0.5 : 0.05), `${title} came at ${time} s instead of ${expected} s`);
+    for (const [i, { heard }] of game.runners.entries()) {
+      const expected = done.filter(([, id, , title]) => id === game.runners[i].id && !NOT_IN_GAME.includes(title));
+      assert.deepEqual(heard.map(([, ...message]) => comparable(message)), expected.map(([, , , ...message]) => comparable(message)));
+      for (const [j, [time, title]] of heard.entries()) assert.ok(Math.abs(time - expected[j][0]) < 0.05, `${title} came at ${time} s instead of ${expected[j][0]} s`);
     }
   });
 }

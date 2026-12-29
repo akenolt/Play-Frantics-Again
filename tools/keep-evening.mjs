@@ -3,13 +3,17 @@
 // Usage, from the project folder:
 //   node tools/keep-evening.mjs captures/relay-2026-12-24-22-13-14.pcapng > tests/evenings/2026-12-24.jsonl
 //
-// It keeps the longest connection, so it's for evenings with one phone. Nothing personal is left: names and the game's ID are gone, a
-// photo is only its size, and the players are called PERSON, COMPUTER, COMPUTER2 and so on. It also leaves out how the player tilted
-// the phone and aimed. Each line is a message: the seconds since the start, who sent it, its level and name, and its values.
+// Nothing personal is left: names and the game's ID are gone, and a photo is only its size. In the order in which they came, the people
+// are called PERSON, PERSON2 and so on, and the computer players COMPUTER, COMPUTER2 and so on. It also leaves out how the players tilted
+// their phones and aimed. Each line is a message: the seconds since the start, whose phone it's about, who sent it, its level and name, and
+// its values. "Leave" isn't a message. It says when a phone was gone, if the others played on.
 
 import { readFileSync } from 'node:fs';
 import { decodeRecording } from '../protocol/recording.ts';
 import { readRecording } from './pcapng.mjs';
+
+/** The console notices after this many seconds that a phone is gone. */
+const GONE = 5;
 
 const [file] = process.argv.slice(2);
 if (!file) {
@@ -17,23 +21,40 @@ if (!file) {
   process.exit(1);
 }
 
-const [evening] = decodeRecording(readRecording(readFileSync(file)).packets).sort((a, b) => b.events.length - a.events.length);
-const unreadable = evening.events.find((event) => event.problem);
-if (unreadable) throw new Error(`I can't read everything in this recording: ${unreadable.problem}`);
-const messages = evening.events.filter((event) => event.message);
+const connections = decodeRecording(readRecording(readFileSync(file)).packets).filter(({ accepted }) => accepted).sort((a, b) => a.start - b.start);
+const [{ start }] = connections;
+const end = Math.max(...connections.map((connection) => connection.end));
 
-const names = new Map([[messages.find((event) => event.message.name === 'Hello').message.values.id, 'PERSON']]);
-for (const { message: { values } } of messages) {
-  if (values.isComputer && !names.has(values.id)) names.set(values.id, names.size === 1 ? 'COMPUTER' : `COMPUTER${names.size}`);
+const names = new Map();
+const call = (id, name, others) => names.set(id, others === 0 ? name : `${name}${others + 1}`);
+for (const [i, { events }] of connections.entries()) {
+  const unreadable = events.find((event) => event.problem);
+  if (unreadable) throw new Error(`I can't read everything in this recording: ${unreadable.problem}`);
+  const { id } = events.find(({ message }) => message?.name === 'Hello').message.values;
+  if (names.has(id)) throw new Error('Somebody came back during this evening. The test can only play evenings where everybody joined once.');
+  call(id, 'PERSON', i);
 }
+let computers = 0;
+for (const { events } of connections) for (const { message } of events) if (message?.values.isComputer && !names.has(message.values.id)) call(message.values.id, 'COMPUTER', computers++);
 
-for (const { time, from, message: { name, level, values } } of messages) {
-  if (name === 'Tilt' || (name === 'Launcher' && !values.shoot)) continue;
-  const { name: _name, game: _game, session: _session, ...kept } = values;
-  if (values.photo) kept.photo = values.photo.length;
-  const line = JSON.stringify([Number((time - evening.start).toFixed(3)), from, level ? `${level.name}.${name}` : name, readable(kept)]);
-  if (/[\da-f]{8}-[\da-f]{4}-/i.test(line)) throw new Error("There's a player whom I don't know. Did more than one phone play?");
-  console.log(line);
+const lines = [];
+for (const [i, connection] of connections.entries()) {
+  const phone = [...names.values()][i];
+  const keep = (time, ...line) => lines.push([Number((time - start).toFixed(3)), phone, ...line]);
+  for (const { time, from, message } of connection.events) {
+    if (!message) continue;
+    const { name, level, values } = message;
+    if (name === 'Tilt' || (name === 'Launcher' && !values.shoot)) continue;
+    const { name: _name, game: _game, session: _session, ...kept } = values;
+    if (values.photo) kept.photo = values.photo.length;
+    keep(time, from, level ? `${level.name}.${name}` : name, readable(kept));
+  }
+  if (connection.end < end - GONE) keep(connection.end, 'phone', 'Leave', {});
+}
+for (const line of lines.sort(([a], [b]) => a - b)) {
+  const text = JSON.stringify(line);
+  if (/[\da-f]{8}-[\da-f]{4}-/i.test(text)) throw new Error(`There's somebody whom I don't know: ${text}`);
+  console.log(text);
 }
 
 function readable(value) {
