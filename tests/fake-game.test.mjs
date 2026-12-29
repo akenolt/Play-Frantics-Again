@@ -154,6 +154,28 @@ test('the same way back to the avatar screen after The Grand Finale as with the 
   assert.deepEqual([player.session.state('Final').crowns, simulation.console.game.runners.length], [0, 3]);
 });
 
+test('the console says the same as on 2026-12-29 when a player leaves after The Grand Finale', () => {
+  const simulation = new Simulation({ minigames: ['Final'], referee: null });
+  const [first, second, third] = [PLAYER, OTHER, OTHER.replace('f', 'e')].map((playerId) => simulation.join({ playerId }));
+  simulation.run(20);
+  first.session.send('Cust', 'StartGame', {}, simulation.now);
+  simulation.run(30);
+  for (const { session } of [first, second, third]) session.send('Final', 'ReadyButton', {}, simulation.now);
+  simulation.run(10);
+  first.session.send('Final', 'SkipButton', {}, simulation.now);
+  simulation.run(60);
+  const isDone = () => [first, second].map(({ session }) => session.state('Cust').isDone);
+  assert.deepEqual([simulation.console.level, ...isDone()], ['Cust', true, true], 'it still knows the photos and names of all players');
+  for (let i = 0; i < 3; i++) {
+    first.session.send('Cust', 'Shake', {}, simulation.now);
+    simulation.run(0.3);
+  }
+  third.connection.leave();
+  simulation.run(10);
+  assert.deepEqual(isDone(), [true, false], 'the second player has not opened the box yet');
+  assert.deepEqual([first, second].map(({ session }) => [session.screen('Cust'), session.state('Cust').takenAnimals.length]), Array(2).fill(['MAKE_CHARACTER', 2]));
+});
+
 test("in Backstabbers' Dilemma, whoever lets go alone gets both crowns", () => {
   const crowns = (first, second) => {
     const { simulation, players, all } = onTheWay('Prison', 2);

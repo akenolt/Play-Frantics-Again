@@ -270,12 +270,13 @@ export class FakeConsole {
   }
 
   /**
-   * When somebody comes, those who are done have to wait again. When somebody goes, maybe they don't have to any more. The PS5
-   * did it like this when everybody was done. We haven't seen yet what it does if a player leaves who isn't.
+   * When somebody comes, those who are done have to wait again. When somebody goes, maybe they don't have to any more. The PS5 did it like
+   * this when everybody was done, and also when one of two others wasn't. We haven't seen yet what it does if the last one who isn't leaves.
    */
   #updateFinished() {
-    const done = this.#lobby.filter((seat) => seat.shakes >= SHAKES);
+    const { true: done = [], false: busy = [] } = Object.groupBy(this.#lobby, (seat) => seat.shakes >= SHAKES);
     this.change(done, this.#allFinished ? { isDone: false, screen: SCREENS.ALL_DONE } : { isDone: true, screen: SCREENS.MAKE_CHARACTER });
+    this.change(busy, { isDone: false }); // after a game, it was still true for everybody
   }
 
   get #allFinished() {

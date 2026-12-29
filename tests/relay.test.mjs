@@ -756,7 +756,7 @@ test('after The Grand Finale, everybody opens a box again, and then the next gam
   party.runUntil(() => isOver(anna));
   for (const phone of [anna, ben]) Object.assign(phone, { busy: false, screens: [] });
   party.runUntil(() => anna.view.screen.name === 'animal' && ben.view.screen.name === 'animal');
-  assert.deepEqual([anna.screens, party.room.guests.map(({ state }) => state)], [['watch', 'connecting', 'animal'], ['animal', 'animal']]);
+  assert.deepEqual([anna.screens, party.room.guests.map(({ state }) => state)], [['watch', 'animal'], ['animal', 'animal']]);
   assert.deepEqual([anna, ben].map(({ view }) => view.animal), ['Swine', 'Horse'], 'the console still knows their animals');
   ben.send({ type: 'animal', animal: 4 });
   party.run(0.1);
@@ -771,7 +771,7 @@ test('after The Grand Finale, everybody opens a box again, and then the next gam
   assert.equal(anna.view.screen.name, 'box');
   for (const phone of [anna, ben]) phone.busy = true;
   party.runUntil(() => isOver(anna));
-  assert.deepEqual(anna.screens.slice(2, 6), ['animal', 'box', 'look', 'start']);
+  assert.deepEqual(anna.screens.slice(1, 5), ['animal', 'box', 'look', 'start']);
   assert.deepEqual(['PhotoReady', 'PhotoAndName', 'StartGame'].map((name) => heard(party, name).length), [2, 4, 2], 'nobody takes a second photo');
   assert.deepEqual([...party.console.seats.values()].filter((seat) => seat.link).map(({ name }) => name).toSorted(), ['Anna', 'Ben']);
 });
@@ -792,6 +792,7 @@ test('the next game does not wait for those who have left, and somebody new can 
   party.run(30);
   assert.deepEqual([anna, cleo].map((phone) => phone.view.screen.name), ['waiting', 'waiting'], 'Ben may still come back');
   party.runUntil(() => anna.view.screen.name === 'ready', 60);
+  party.run(0.1);
   assert.deepEqual([anna, cleo].map((phone) => phone.view.screen.name), ['ready', 'ready']);
   assert.deepEqual(party.console.game.runners.filter((runner) => runner.link).map((runner) => runner.name).toSorted(), ['Anna', 'Cleo']);
 });

@@ -111,7 +111,8 @@ function avatarScreen(session: Session, own: Own): Screen {
   if (isOut && !own.keepsLook && !noShaking) return { name: 'look' };
   if (allDone) return { name: 'start', players: playersOf(session, joined, own) };
   if (noShaking) return { name: 'watch', game: null, missing: false }; // the game has started
-  if (screen !== 'MAKE_CHARACTER') return { name: 'connecting', trouble: null }; // about to come
+  // About to come. After a game, that takes two seconds, and nobody should think that the phone has lost the console.
+  if (screen !== 'MAKE_CHARACTER') return session.loads > 1 ? { name: 'watch', game: null, missing: false } : { name: 'connecting', trouble: null };
   if (isOut) return { name: 'waiting' };
   if (own.confirmed) return { name: 'box' };
   const mine = animalOf(session);

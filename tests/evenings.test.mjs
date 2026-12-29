@@ -38,7 +38,7 @@ const ACTIONS = {
 const STATES = {
   '2026-12-24': ['joining animal box look ready in'],
   // After The Grand Finale, the first one made a new character, the second one left, and the third one did nothing more.
-  '2026-12-29': ['animal box look ready', 'animal gone', 'animal'].map((afterwards) => `joining animal box look ready in joining ${afterwards}`),
+  '2026-12-29': ['animal box look ready', 'animal gone', 'animal'].map((afterwards) => `joining animal box look ready in ${afterwards}`),
 };
 
 /** These aren't messages of the game: the greeting of our connection, and our own note that a phone was gone. */
