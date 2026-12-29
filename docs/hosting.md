@@ -52,5 +52,5 @@ After an update of this project, the relay says at the start if your web server 
 ## What we know
 
 - **On a PC,** the page works at the start of a domain, in a folder, and as a file with another name (**confirmed** on 2026-12-27, with Chrome 159). Each time, a player joined, and was back after a reload while the web server was off. Another page on the same web server stayed as it was.
-- **GitHub Pages:** on the same PC, everything worked with a web server that treats folders, file types and the browser's cache as GitHub does (**confirmed** on 2026-12-29). With the real one, it's **likely**.
-- **On an iPhone,** the page has played from a web server at home. That was before `keeper.js` had its own place next to the page.
+- **GitHub Pages:** on the same PC, a player joined from there too, and the page came back without the internet. For a relay whose version has no page, it said so (**confirmed** on 2026-12-29).
+- **On an iPhone,** the page has played from a web server at home, and on 2026-12-29 from GitHub Pages, against our fake console (**confirmed**). A reload without the internet worked there too, but that was before `keeper.js` had its own place next to the page.

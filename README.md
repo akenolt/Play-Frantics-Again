@@ -15,7 +15,7 @@ An evening on a real PS5 with an iPhone went well, with five of the sixteen mini
 ## What you need
 
 - **A PlayStation with Frantics,** in your home network
-- **A computer in the same network,** with Windows, macOS or Linux and [Node.js](https://nodejs.org) 22.18 or newer. A cable is better than Wi-Fi. So far, this has only run on Windows.
+- **A computer in the same network,** with Windows, macOS or Linux and [Node.js](https://nodejs.org) 22.18 or newer. A cable is better than Wi-Fi. So far, only Windows has met a real console. On Linux, all tests pass, and nobody has tried macOS yet.
 - **A phone for each player,** up to four, in the same Wi-Fi. They need the internet to open the page for the first time.
 
 ## Try it without a console

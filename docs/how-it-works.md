@@ -68,7 +68,7 @@ In the code, [invitation.ts](../relay/invitation.ts) is the part behind the `#`,
 | A phone can't reach the laptop | The page says so. Usually, the phone is on mobile data or in a guest Wi-Fi that keeps devices apart, or the laptop's firewall blocks Node.js. |
 | The page doesn't fit the relay | The page says so, after it has looked for a newer one. See [Versions](#versions). |
 
-**What has been tried:** the first two rows worked with an iPhone, but only against the [fake console](../CONTRIBUTING.md#the-fake-console) so far. The others worked on a PC with Windows. Nobody has run the relay on a Mac or on Linux yet.
+**What has been tried:** the first two rows worked with an iPhone, but only against the [fake console](../CONTRIBUTING.md#the-fake-console) so far. The others worked on a PC with Windows. On Linux, all tests pass, but nobody has played with the relay there or on a Mac yet.
 
 ## How fast it is
 
