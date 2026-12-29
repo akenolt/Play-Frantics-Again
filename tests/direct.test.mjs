@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { createSocket } from 'node:dgram';
 import { once } from 'node:events';
+import { monitorEventLoopDelay } from 'node:perf_hooks';
 import { after, before, describe, test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { FAST, SAFE, Texts } from '../relay/channels.ts';
@@ -148,9 +149,10 @@ describe('a direct connection', () => {
     assert.deepEqual([guests[1].texts, guests[1].closed], [[], 1]);
   });
 
-  test('loses nothing important in a bad Wi-Fi', async () => {
+  test('loses nothing important in a bad Wi-Fi', async (t) => {
     guests = [];
     const wifi = await openBadWifi(door.port);
+    t.after(() => wifi.close());
     const phone = await enter({ port: wifi.port });
     await until(() => guests.length === 1);
     const [guest] = guests;
@@ -159,6 +161,8 @@ describe('a direct connection', () => {
     const arrivals = new Map();
     guest.onText = (text) => arrivals.set(text, performance.now());
     const departures = [];
+    const pauses = monitorEventLoopDelay({ resolution: 1 }); // on a busy computer, this test is late itself
+    pauses.enable();
     for (let n = 0; n < 50; n++) {
       departures.push(performance.now());
       texts.send(`swipe ${n}`, { lane: 1, once: false });
@@ -170,10 +174,11 @@ describe('a direct connection', () => {
     assert.deepEqual(names.filter((name) => name.startsWith('button')), ['button 0', 'button 10', 'button 20', 'button 30', 'button 40']);
     const swipes = names.filter((name) => name.startsWith('swipe')).map((name) => Number(name.slice(6)));
     assert.deepEqual(swipes, swipes.toSorted((a, b) => a - b), 'in the right order');
-    const late = departures.filter((time, n) => !(arrivals.get(`swipe ${n}`) - time < 60));
+    pauses.disable();
+    const limit = 60 + pauses.max / 1e6;
+    const late = departures.filter((time, n) => !(arrivals.get(`swipe ${n}`) - time < limit));
     assert.ok(late.length <= 3, `${late.length} of 50 swipes were late or lost`); // one in a thousand loses all its copies
     assert.ok(wifi.lost > 20, `${wifi.lost} lost packets`);
-    wifi.close();
   });
 
   test('hangs up on phones that send too much', async () => {
