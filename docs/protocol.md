@@ -353,7 +353,12 @@ Can players keep a part for themselves? That's **open**. In the recording, all t
 
 Some fields probably don't work. Our page leaves out walls, spikes, the first row and the field in front of the soup (**guess**). The PS5 accepted all six places that our player chose, also those right in front of an animal and one next to the field in front of the soup (**confirmed**).
 
-**Chair Riots** asks for a trap before each round, with the screen `TRAP_ON_FLOOR`. It's a spring (**likely**). The phone sends `MapTap` with a place on the round floor (**confirmed**). The numbers seem to be the distance from the middle of a picture of the floor, where 1 is the width of the picture (**likely**). In the recording, they were (−0.092, 0.108), (−0.27, 0.056) and (0.148, 0.059). Our page stays within 0.32 of the middle.
+**Chair Riots** asks for a trap before each round, with the screen `TRAP_ON_FLOOR`. It's a spring (**likely**).
+
+- The console doesn't send a map. It only says which of the three rounds it is, with `round` in the state, from 1 to 3 (**confirmed**).
+- Each round has a floor of its own, with another shape and the target in another place (**likely**). Our simple drawing of them is in [relay/floors.ts](../relay/floors.ts).
+- The phone sends `MapTap` with a place on the floor. In the recording, they were (−0.092, 0.108), (−0.27, 0.056) and (0.148, 0.059), one for each round (**confirmed**).
+- The place counts from the middle of a picture that's 3 wide and 4 high. x is a share of its width and y a share of its height, both between −0.5 and 0.5. Up is away from the start (**likely**).
 
 In both minigames, the console answers with `WAITING`.
 
@@ -498,7 +503,7 @@ A `Swipe` contains the finger's movement as a vector.
 Kings of the Hill and Chair Riots use a handle that the player pulls and lets go. The message `Launcher` has a vector (`pull`) and a bool (`shoot`).
 
 - The vector goes from the centre of the handle to the finger. It is relative to the full pull, and its length is at most 1.
-- In Chair Riots, the vector is mirrored, so it points away from the finger, as with a slingshot. In Kings of the Hill, it isn't.
+- In Chair Riots, the phone turns the vector around, so it points away from the finger. The game turns it around once more, so the chair still flies to where the finger is (**likely**). In Kings of the Hill, neither of them does that.
 - In Chair Riots, a pull shorter than 0.171 counts as none, and the phone sends a zero vector. Kings of the Hill has no such limit (**likely**).
 - While the finger moves, the phone sends about 30 messages per second, with the bool set to false.
 - When the finger is lifted, it sends the last position once more, with the bool set to true. If the pull was too short, the bool stays false and nothing is launched.

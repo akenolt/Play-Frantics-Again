@@ -136,13 +136,13 @@ test('the launcher follows the finger 30 times per second, and shoots when it li
   assert.deepEqual(sent(), [{ type: 'launch', x: 0.6, y: 0.8, shoot: true }]);
 });
 
-test('a slingshot shoots the other way, and a short pull does not shoot at all', (t) => {
+test('a chair goes where the finger goes, and a short pull does not shoot at all', (t) => {
   const { show, happen, sent, tick } = browser(t);
-  show({ name: 'launcher', kind: 'slingshot', ready: true });
+  show({ name: 'launcher', kind: 'chair', ready: true });
   const none = { type: 'launch', x: 0, y: 0, shoot: false };
   happen('pointerdown', finger(1, 200, 400));
   happen('pointerup', finger(1, 200, 496, { timeStamp: 8 }));
-  assert.deepEqual(sent(), [{ type: 'launch', x: -0, y: 0.6, shoot: true }]);
+  assert.deepEqual(sent(), [{ type: 'launch', x: 0, y: -0.6, shoot: true }]);
   happen('pointerdown', finger(1, 200, 400));
   happen('pointerup', finger(1, 210, 400));
   assert.deepEqual(sent(), [none]);

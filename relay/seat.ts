@@ -6,8 +6,9 @@ import { Connection, SETUPS } from '../protocol/connection.ts';
 import { Session, type Values } from '../protocol/session.ts';
 import { LEVELS, SHARED_MESSAGES } from '../protocol/tables.ts';
 import { isPhoto } from './checks.ts';
-import type { FromPhone, Screen, View } from './messages.ts';
-import { animalOf, currentLevel, pickWeapon, placeOf, screenOf, tiltOf } from './screens.ts';
+import { placeOnFloor } from './floors.ts';
+import { fitsTrap, type FromPhone, type Screen, type View } from './messages.ts';
+import { animalOf, currentLevel, pickWeapon, screenOf, tiltOf } from './screens.ts';
 
 /** A way to the console and back, over the network or in a test. */
 export interface Link { send(packet: Uint8Array): void; close(): void }
@@ -173,7 +174,12 @@ export class Seat {
         this.#turnButton(session, level, action.down, now);
         return true;
       }
-      case 'launch': return screen.name === 'launcher' && screen.ready && send('Launcher', { pull: { x: action.x, y: action.y }, shoot: action.shoot });
+      case 'launch': {
+        if (screen.name !== 'launcher' || !screen.ready) return false;
+        const { x, y, shoot } = action;
+        // The game shoots a chair away from the pull, so the pull has to point away from where the player wants to go.
+        return send('Launcher', { pull: screen.kind === 'chair' ? { x: 0 - x, y: 0 - y } : { x, y }, shoot });
+      }
       case 'bid':
         return screen.name === 'auction' && action.item < screen.items.length && action.coins <= screen.money && send('Bid', { coins: action.coins, item: action.item });
       case 'sabotage':
@@ -183,9 +189,10 @@ export class Seat {
         return screen.name === 'give' && screen.runners.some((runner) => runner.id === action.to)
           && send('GivePart', { to: action.to, sure: action.sure });
       case 'trap': {
-        if (screen.name !== 'trap' || screen.rows[action.row]?.[action.column] !== 'free') return false;
-        const place = placeOf(screen, action);
-        return screen.round ? send('MapTap', { place }) : send('HideTrap', { ...place, kind: session.state(level).nextTrap! });
+        if (screen.name !== 'trap' || !fitsTrap(screen.rows[action.row]?.[action.column])) return false;
+        const { round, nextTrap } = session.state(level);
+        if (screen.map === 'floor') return send('MapTap', { place: placeOnFloor(round as number, action) });
+        return send('HideTrap', { x: action.column, y: screen.rows.length - 1 - action.row, kind: nextTrap! }); // the game counts from the start
       }
     }
   }

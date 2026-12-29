@@ -1,6 +1,7 @@
 // Every screen that the relay can name, for the tests of the page and of its languages, and for tools/show-screens.mjs.
 
 import { LEVELS } from '../protocol/tables.ts';
+import { spotsOnFloor } from '../relay/floors.ts';
 import { TEXTS } from '../web/language.ts';
 
 /** The levels that a phone can name. For the avatar screen, the page has screens of its own. */
@@ -27,7 +28,7 @@ export const SCREENS = [
   [{ name: 'swipe' }],
   ...['free', 'blocked', null].map((button) => [{ name: 'play', game: 'Kings of the Hill', button }]),
   [{ name: 'play', game: 'Something else', button: 'free' }],
-  ...['cannon', 'slingshot'].flatMap((kind) => [true, false].map((ready) => [{ name: 'launcher', kind, ready }])),
+  ...['cannon', 'chair'].flatMap((kind) => [true, false].map((ready) => [{ name: 'launcher', kind, ready }])),
   [{ name: 'calibrate', tilt: 'sideways' }],
   [{ name: 'calibrate', tilt: 'all' }],
   [{ name: 'auction', items: ['Crown', 'Surprise'], money: 5 }, { type: 'bid', coins: 0, item: 0 }],
@@ -40,7 +41,8 @@ export const SCREENS = [
   [{ name: 'countdown', seconds: 3 }],
   [{ name: 'sabotage', weapon: 'Freeze', runners: RUNNERS }, { type: 'sabotage', victim: 'a' }, { type: 'sabotage', victim: 'b' }],
   [{ name: 'give', runners: RUNNERS, me: 'b' }, ...['a', 'b'].map((to) => ({ type: 'give', to, sure: false }))],
-  ...[true, false].flatMap((round) => ['bomb', 'spring'].map((kind) => [{ name: 'trap', kind, round, rows: [['wall', 'goal', 'free'], ['wall', 'start', 'spikes']] }])),
+  ...['bomb', 'spring'].map((kind) => [{ name: 'trap', kind, map: 'field', rows: [['wall', 'goal', 'free'], ['wall', 'start', 'spikes']] }]),
+  ...[1, 2, 3].map((round) => [{ name: 'trap', kind: 'spring', map: 'floor', rows: spotsOnFloor(round) }]),
   ...[1, 2, 3, 4, 255].map((place) => [{ name: 'finish', place }]),
   ...['round', 'game', 'auction'].flatMap((of) => [true, false].map((won) => [{ name: 'result', of, won }])),
 ];

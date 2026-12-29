@@ -1,7 +1,7 @@
 // What each screen looks like. Its words come from web/texts/. A button says in its attribute "data-send" which message it sends to the
 // relay, or in "data-hold" if the player has to hold it.
 
-import type { FromPhone, Runner, Screen, Spot, Tilt, View } from '../relay/messages.ts';
+import { fitsTrap, type FromPhone, type Runner, type Screen, type Spot, type Tilt, type View } from '../relay/messages.ts';
 import { emoji, face, picture, text, title } from './common.ts';
 import { piece, type Piece } from './pieces.ts';
 import type { Texts } from './texts/en.ts';
@@ -143,7 +143,7 @@ const SCREENS: Screens = {
   launcher: ({ kind, ready }, { animal }, { texts: { launcher } }) => [
     piece('div', { class: `launcher ${kind} ${ready ? '' : 'waiting'}` }, piece('div', { class: 'arrow' }), picture(emoji(animal), 'walker')),
     title(ready ? launcher.ready : launcher.waiting),
-    text(launcher[kind]),
+    text(launcher.how),
   ],
 
   calibrate: ({ tilt }, { animal }, { needsStick, isStill, isSteady, texts: { calibrate } }) => [
@@ -203,18 +203,18 @@ const SCREENS: Screens = {
     ];
   },
 
-  trap({ kind, round, rows }, _, { item: chosen, texts: { trap } }) {
+  trap({ kind, map, rows }, _, { item: chosen, texts: { trap } }) {
     const width = rows[0]!.length;
-    const columns = [...rows[0]!.keys()].filter((column) => rows.some((row) => row[column] === 'free')); // at the sides, there may be nothing but walls
-    const things: Readonly<Partial<Record<Spot, string>>> = { goal: round ? '🎯' : '🍜', spikes: '▲', start: '🐾' };
+    const columns = [...rows[0]!.keys()].filter((column) => rows.some((row) => fitsTrap(row[column]))); // at the sides, there may be nothing but walls
+    const things: Readonly<Partial<Record<Spot, string>>> = map === 'field' ? { goal: '🍜', spikes: '▲', start: '🐾' } : {};
     const spot = (what: Spot, row: number, column: number): Piece => {
       const number = row * width + column;
-      if (what === 'free') return choice(number === chosen ? [TRAPS[kind]] : [], number, chosen, { class: 'spot free', 'aria-label': trap.spot(row + 1, columns.indexOf(column) + 1) });
+      if (fitsTrap(what)) return choice(number === chosen ? [TRAPS[kind]] : [], number, chosen, { class: `spot ${what}`, 'aria-label': trap.spot(row + 1, columns.indexOf(column) + 1) });
       return piece('div', { class: `spot ${what}` }, ...(things[what] ? [things[what]] : []));
     };
     return [
       title(trap.title[kind]),
-      piece('div', { class: `map ${round ? 'round' : ''}` }, ...rows.map((spots, row) => piece('div', { class: 'row' }, ...columns.map((column) => spot(spots[column]!, row, column))))),
+      piece('div', { class: `map ${map}` }, ...rows.map((spots, row) => piece('div', { class: 'row' }, ...columns.map((column) => spot(spots[column]!, row, column))))),
       text(trap.where),
       button([trap.hide], { type: 'trap', row: Math.floor((chosen ?? 0) / width), column: (chosen ?? 0) % width }, { disabled: chosen === null }),
     ];

@@ -3,6 +3,7 @@
 import { ANIMALS } from '../protocol/animals.ts';
 import type { Session, Values } from '../protocol/session.ts';
 import { LEVELS } from '../protocol/tables.ts';
+import { spotsOnFloor } from './floors.ts';
 import { ITEMS } from './items.ts';
 import type { Runner, Screen, Spot, Task, Tilt } from './messages.ts';
 
@@ -16,13 +17,6 @@ const PASSIVE: readonly (string | null)[] = [
 ];
 /** The secret missions by their numbers. */
 const TASKS: readonly Task[] = ['help', 'hinder', 'coins', 'third', 'special'];
-/** The floor in Chair Riots, cut into spots. On the game's map, the middle of the floor is 0, 0, and two neighbours are this far apart. */
-const FLOOR_STEP = 0.075;
-const FLOOR_MIDDLE = 4;
-const FLOOR = Array.from({ length: 2 * FLOOR_MIDDLE + 1 }, (_, row) => Array.from({ length: 2 * FLOOR_MIDDLE + 1 }, (_, column): Spot => {
-  const distance = Math.hypot(row - FLOOR_MIDDLE, column - FLOOR_MIDDLE);
-  return distance === 0 ? 'goal' : distance < FLOOR_MIDDLE + 0.5 ? 'free' : 'outside';
-}));
 
 const titleOf = (level: string | null): string | null => LEVELS.find(({ name }) => name === level)?.title ?? null;
 
@@ -68,7 +62,7 @@ export function screenOf(session: Session, own: Own): Screen {
     // In ParaChuChu, the button opens the parachute, maybe also while the animal tumbles or holds dynamite.
     case 'BIG_BUTTON': case 'PARACHUTE': case 'TUMBLING': case 'HOLDING_BOMB': return { name: 'play', game, button: state.buttonWorks ? 'free' : 'blocked' };
     case 'TILT_ONLY': case 'PULLED': return { name: 'play', game, button: null };
-    case 'LAUNCHER': return { name: 'launcher', kind: level === 'Chair' ? 'slingshot' : 'cannon', ready: state.launcherWorks === true };
+    case 'LAUNCHER': return { name: 'launcher', kind: level === 'Chair' ? 'chair' : 'cannon', ready: state.launcherWorks === true };
     case 'HOLD_STEADY': return { name: 'calibrate', tilt: LEVELS.find(({ name }) => name === level)?.tilt ?? 'sideways' };
     case 'WAITING': case 'BID_MADE': return { name: 'waiting' };
     case 'BIDDING': return { name: 'auction', items: [...state.items as Uint8Array].map((item) => ITEMS[item] ?? 'Surprise'), money: state.money as number };
@@ -88,8 +82,8 @@ export function screenOf(session: Session, own: Own): Screen {
       const isMe = ({ id }: Runner): boolean => id === session.playerId;
       return { name: 'give', runners: playersOf(session, state.playing, own).toSorted((a, b) => Number(isMe(a)) - Number(isMe(b))), me: session.playerId };
     }
-    case 'TRAP_ON_FIELD': return { name: 'trap', kind: state.nextTrap === 1 ? 'spring' : 'bomb', round: false, rows: fieldOf(state) };
-    case 'TRAP_ON_FLOOR': return { name: 'trap', kind: 'spring', round: true, rows: FLOOR };
+    case 'TRAP_ON_FIELD': return { name: 'trap', kind: state.nextTrap === 1 ? 'spring' : 'bomb', map: 'field', rows: fieldOf(state) };
+    case 'TRAP_ON_FLOOR': return { name: 'trap', kind: 'spring', map: 'floor', rows: spotsOnFloor(state.round as number) };
     case 'AT_FINISH': return { name: 'finish', place: state.racePlace as number };
     case 'SABOTAGE_PAUSE': return { name: 'countdown', seconds: state.sabotagePause as number };
     case 'OUT': {
@@ -139,11 +133,6 @@ function fieldOf(state: Values): Spot[][] {
     if (has('starts', x, y)) return 'start';
     return y === 0 || has('soup', x, y + 1) ? 'closed' : 'free';
   }));
-}
-
-/** Where a spot is, in the way in which the game's messages say it. */
-export function placeOf({ round, rows }: Extract<Screen, { name: 'trap' }>, { row, column }: { readonly row: number; readonly column: number }): { x: number; y: number } {
-  return round ? { x: (column - FLOOR_MIDDLE) * FLOOR_STEP, y: (FLOOR_MIDDLE - row) * FLOOR_STEP } : { x: column, y: rows.length - 1 - row };
 }
 
 /** Players by their IDs. The console tells everybody a new name, except the player who has chosen it. */

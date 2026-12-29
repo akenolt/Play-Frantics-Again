@@ -86,8 +86,9 @@ export interface Animal { readonly number: number; readonly name: string; readon
 export interface Runner { readonly id: string; readonly name: string; readonly animal: string }
 /** Make somebody win or not win, get the most coins, come third, or something that belongs to the game. */
 export type Task = 'help' | 'hinder' | 'coins' | 'third' | 'special';
-/** What is in a place on a map. Traps only fit into the free ones. Animals can go to a closed one, but no trap can. */
-export type Spot = 'free' | 'closed' | 'wall' | 'spikes' | 'start' | 'goal' | 'outside';
+/** What is in a place on a map. `target` is the middle of the one in Chair Riots. Animals can go to a closed place, but no trap can. */
+export type Spot = 'free' | 'target' | 'closed' | 'wall' | 'spikes' | 'start' | 'goal' | 'outside';
+export const fitsTrap = (spot: Spot | undefined): boolean => spot === 'free' || spot === 'target';
 
 export type Screen =
   /** There is no connection to the console yet, or not any more. */
@@ -107,8 +108,8 @@ export type Screen =
   | { readonly name: 'swipe' }
   /** The player steers by tilting, if the view asks for it, or presses the big button, or both. The console can block the button. */
   | { readonly name: 'play'; readonly game: string | null; readonly button: 'free' | 'blocked' | null }
-  /** The player aims and lets go: a cannon shoots to where the finger moves, a slingshot the other way. */
-  | { readonly name: 'launcher'; readonly kind: 'cannon' | 'slingshot'; readonly ready: boolean }
+  /** The player moves a finger to where they want to go, and lets go. The cannon is at the bottom, and the chair in the middle. */
+  | { readonly name: 'launcher'; readonly kind: 'cannon' | 'chair'; readonly ready: boolean }
   /** The player learns how to hold the phone. */
   | { readonly name: 'calibrate'; readonly tilt: Tilt }
   | { readonly name: 'auction'; readonly items: readonly string[]; readonly money: number }
@@ -123,8 +124,8 @@ export type Screen =
   | { readonly name: 'sabotage'; readonly weapon: string; readonly runners: readonly Runner[] }
   /** The player gives a part of a vehicle to somebody. */
   | { readonly name: 'give'; readonly runners: readonly Runner[]; readonly me: string }
-  /** The player hides a trap in a field or on a round floor. The first row is the farthest one. */
-  | { readonly name: 'trap'; readonly kind: 'bomb' | 'spring'; readonly round: boolean; readonly rows: readonly (readonly Spot[])[] }
+  /** The player hides a trap in Trappy Fields or on the floor of Chair Riots. The first row is the farthest one. */
+  | { readonly name: 'trap'; readonly kind: 'bomb' | 'spring'; readonly map: 'field' | 'floor'; readonly rows: readonly (readonly Spot[])[] }
   /** The player has reached the finish line. The first one has place 1. */
   | { readonly name: 'finish'; readonly place: number }
   | { readonly name: 'result'; readonly of: 'round' | 'game' | 'auction'; readonly won: boolean };

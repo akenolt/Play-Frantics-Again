@@ -14,7 +14,7 @@ What the phone shows in each minigame, and how sure we are that it works.
 | Trappy Fields | Swipe, and hide bombs and springs | **Works on the PS5,** but no spring came up |
 | Bomb Slingers | Tilt in all directions, and a button | **Works on the PS5,** but we've only seen one round |
 | Friendless Runner | Swipe | Only on the fake console. We have a recording of the official app. |
-| Chair Riots | Slingshot, button, and hide springs | Same |
+| Chair Riots | Launch the chair, button, and hide springs | Same |
 | Thrust Issues | Tilt left and right, button, and give parts away | Same |
 | The Grand Finale | Tilt in all directions, button, and an auction | Same |
 | Heavy Metal, Dough Knights, Icicle Pickle | Tilt in all directions, and a button | Only on the fake console, and we have no recording |
@@ -23,6 +23,8 @@ What the phone shows in each minigame, and how sure we are that it works.
 | Hot-Rod Heroes | Button, and give parts away | Same |
 
 **Between the minigames,** there are auctions, the fox's secret missions, Backstabbers' Dilemma and a ready button. All of them have worked on the PS5 with our page, except for Backstabbers' Dilemma. We have a recording of that one.
+
+**The map for the springs in Chair Riots** is our own drawing, one for each of the three rounds. Nobody has compared it with the TV yet.
 
 **You can choose the minigames.** Before a game, the TV offers "game packs". Some are ready-made, and in a custom pack, you choose them yourself (**likely**, several [reviews](https://cogconnected.com/review/frantics-review/) [mention](https://videochums.com/review/frantics) it). It may only appear [after a first, normal game](https://thirdcoastreview.com/2018/03/12/game-review-frantics).
 
@@ -34,7 +36,7 @@ What the phone shows in each minigame, and how sure we are that it works.
 
 - **Tilt:** nothing happens while the upper edge of the phone is raised by about 40°, as in the official app. Safari asks once if the page may use the sensor, right after the tap on "Join".
 - **Without tilt,** the player drags the animal on the screen instead. That happens if the player has refused, or if the page comes [without HTTPS](how-it-works.md#why-the-page-comes-from-the-internet).
-- **Cannon and slingshot** count the finger's way from the point where it first touches the screen.
+- **The cannon and the chair** shoot to where the finger moves, counted from the point where it first touches the screen.
 
 ## The photo
 
@@ -60,7 +62,7 @@ The music comes from the TV. The phone only makes itself heard when its player i
 | The fox explains the secret mission | Mumbling that nobody can understand. The text is on the screen. |
 | There's something to do, such as swiping, bidding or hiding a trap | A "ding", unless the player has touched the phone in the last three seconds |
 | The animal hits something | A thud, if the phone can't vibrate |
-| The cannon or the slingshot lets go | A twang |
+| The cannon shoots, or a chair starts | A twang |
 | The player takes a photo, and the phone studies the face | A click, and then soft beeps |
 
 - **All of them are our own.** The page calculates them [from formulas](../web/sounds.ts). So there's nothing to download, and nothing from the game in them.

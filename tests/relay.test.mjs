@@ -112,7 +112,7 @@ test("two players hold the button in Backstabbers' Dilemma, and get what they de
 });
 
 /** How the map looks on the phone. */
-const draw = (rows) => rows.map((spots) => spots.map((spot) => ({ free: '.', closed: '-', wall: '#', spikes: '^', start: 's', goal: 'G', outside: ' ' })[spot]).join(''));
+const draw = (rows) => rows.map((spots) => spots.map((spot) => ({ free: '.', target: 'T', closed: '-', wall: '#', spikes: '^', start: 's', goal: 'G', outside: ' ' })[spot]).join(''));
 
 test('the console waits before a round until everybody has given a part away or hidden a trap', () => {
   const party = new Party({ minigames: ['Rocket', 'Trappy', 'Chair'], scenes: [] });
@@ -144,8 +144,8 @@ test('the console waits before a round until everybody has given a part away or 
   assert.deepEqual([anna, ben].map((phone) => phone.view.screen.place).sort(), [1, 2]);
 
   waitFor('trap');
-  const { kind, round, rows } = anna.view.screen;
-  assert.deepEqual([kind, round], ['bomb', false]);
+  const { kind, map, rows } = anna.view.screen;
+  assert.deepEqual([kind, map], ['bomb', 'field']);
   assert.deepEqual(draw(rows), ['     G   ', '##^..-..^', '###...^.#', '###.^...#', '###....^#', '###..^..#', '###^....#', '###.....#', '##^.....^', '###ss#s-#']);
   for (const [row, column] of [[5, 0], [9, 3], [1, 5], [0, 5], [99, 4], [5, 6], [2, 7]]) anna.send({ type: 'trap', row, column });
   party.run(0.1);
@@ -155,12 +155,13 @@ test('the console waits before a round until everybody has given a part away or 
 
   waitFor('trap');
   const floor = anna.view.screen;
-  assert.deepEqual([floor.kind, floor.round], ['spring', true]);
-  assert.deepEqual(draw(floor.rows), ['  .....  ', ' ....... ', '.........', '.........', '....G....', '.........', '.........', ' ....... ', '  .....  ']);
-  for (const [row, column] of [[0, 0], [4, 4], [3, 8]]) anna.send({ type: 'trap', row, column });
+  assert.deepEqual([floor.kind, floor.map], ['spring', 'floor']);
+  assert.deepEqual(draw(floor.rows), ['.....', '.....', '..T..', '.....', '.....', '.-.-.', '.....', '.....', 'sssss']);
+  for (const [row, column] of [[5, 1], [8, 2], [0, 5], [9, 0], [1, 4], [2, 2]]) anna.send({ type: 'trap', row, column });
   party.run(0.1);
   const { x, y } = answers('MapTap').at(-1).place;
-  assert.deepEqual([x.toFixed(3), y.toFixed(3)], ['0.300', '0.075'], 'to the right and up from the middle of the floor');
+  assert.deepEqual([x.toFixed(2), y.toFixed(2)], ['0.19', '0.28'], 'to the right of the target and farther away from the start');
+  assert.equal(answers('MapTap').length, 2);
   anna.busy = true;
   party.runUntil(() => isOver(anna));
 });
@@ -176,6 +177,38 @@ function openLevel(party, phone, level, state) {
   party.run(1);
   return seat;
 }
+
+test('in Chair Riots, a chair flies to where the finger points, and each round has a floor of its own', () => {
+  const party = new Party();
+  const anna = party.phone('Anna');
+  anna.busy = false;
+  party.runUntil(() => anna.view?.screen.name === 'animal');
+  openLevel(party, anna, 'Chair', { screen: 9, launcherWorks: true });
+  assert.deepEqual(anna.view.screen, { name: 'launcher', kind: 'chair', ready: true });
+  anna.launch(0, 0.5, false);
+  anna.launch(0.25, 0.75, true);
+  party.run(0.1);
+  assert.deepEqual(heard(party, 'Launcher').map(({ values }) => values), [
+    { pull: { x: 0, y: -0.5 }, shoot: false }, { pull: { x: -0.25, y: -0.75 }, shoot: true },
+  ], 'the game turns it around again');
+
+  /** Where a trap on the target goes, and one in the last row before the start. The rounds in the end don't exist, as far as we know. */
+  const places = { 1: ['0.010 0.208', '0.190 -0.130'], 2: ['0.202 0.245', '0.382 -0.093'], 3: ['-0.135 0.103', '0.315 -0.167'], 4: ['0.010 0.208', '0.190 -0.130'], [-1]: ['0.010 0.208', '0.190 -0.130'] };
+  for (const [round, expected] of Object.entries(places)) {
+    openLevel(party, anna, 'Chair', { round: Number(round), screen: 22 });
+    const { rows } = anna.view.screen;
+    const target = rows.findIndex((spots) => spots.includes('target'));
+    const last = rows.findLastIndex((spots) => spots.includes('free'));
+    const before = heard(party, 'MapTap').length;
+    for (const [row, column] of [[target, rows[target].indexOf('target')], [last, rows[last].lastIndexOf('free')]]) {
+      anna.send({ type: 'trap', row, column });
+      party.run(5); // until the relay lets the player try again
+    }
+    assert.deepEqual(heard(party, 'MapTap').slice(before).map(({ values: { place } }) => `${place.x.toFixed(3)} ${place.y.toFixed(3)}`), expected, `round ${round}`);
+    assert.ok(rows.at(-1).every((spot) => spot === 'start' || spot === 'outside'), 'the start is always at the bottom');
+    assert.equal(new Set(rows.map((spots) => spots.length)).size, 1, 'all rows are equally long');
+  }
+});
 
 test('Hot-Rod Heroes has its own message for parts, and ParaChuChu its own screens for the button', () => {
   const party = new Party();

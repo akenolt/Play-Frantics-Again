@@ -31,7 +31,7 @@ const games: Readonly<Record<string, Game>> = {
     mission: 'Push the others more often than anybody else.',
   },
   'Chair Riots': {
-    help: 'Pull back and let go to shoot your chair, and tap for tiny hops. Whoever ends up closest to the middle of the target wins.',
+    help: 'Drag a finger the way your chair should go, and let go. Then tap for tiny hops. Whoever ends up closest to the middle of the target wins.',
     button: 'Hop',
     mission: 'Bump into the others more often than anybody else.',
   },
@@ -216,8 +216,7 @@ export const en = {
   launcher: {
     ready: 'Aim and let go',
     waiting: 'Get ready',
-    cannon: 'Put a finger anywhere and move it to where you want to fly.',
-    slingshot: 'Put a finger anywhere and pull it back like a slingshot.',
+    how: 'Put a finger anywhere and move it to where you want to fly.',
   },
   calibrate: {
     title: 'Hold the phone like this',

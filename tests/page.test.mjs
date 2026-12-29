@@ -105,7 +105,7 @@ test('shows photos wherever players are listed, always together with the animal'
 
 test('hides the trap in the spot that is chosen, and leaves out what is nothing but walls', () => {
   const rows = [['wall', 'outside', 'goal', 'wall'], ['wall', 'free', 'closed', 'wall'], ['wall', 'free', 'spikes', 'wall'], ['wall', 'start', 'free', 'wall']];
-  const show = (item) => all(showScreen({ ...VIEW, screen: { name: 'trap', kind: 'bomb', round: false, rows } }, { ...LOCAL, item }));
+  const show = (item) => all(showScreen({ ...VIEW, screen: { name: 'trap', kind: 'bomb', map: 'field', rows } }, { ...LOCAL, item }));
   const spots = show(null).filter((piece) => piece.attributes?.class?.startsWith('spot'));
   assert.deepEqual(spots.map((piece) => piece.attributes.class.slice(5)), rows.flatMap((row) => row.slice(1, 3)));
   assert.deepEqual(spots.flatMap((piece) => piece.attributes['data-item'] ?? []), ['5', '9', '14']);

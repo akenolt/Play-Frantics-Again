@@ -8,8 +8,10 @@
   --sun-edge: #c28f00;
   --ink: #241f47;
   --coral: #ff6f59;
+  --screen: 90vh; /* The browser's own bars hide some of it. Newer browsers know how much. */
   color-scheme: dark;
 }
+@supports (height: 1dvh) { :root { --screen: 100dvh; } }
 
 * { box-sizing: border-box; margin: 0; }
 
@@ -182,14 +184,22 @@ input[type='range'] { max-width: 420px; height: 48px; padding: 0; border: 0; bac
 .map { display: flex; flex: 1 1 0; flex-direction: column; gap: 3px; width: 100%; max-width: 300px; min-height: 0; max-height: 460px; }
 .row { display: flex; flex: 1 1 0; gap: 3px; min-height: 0; }
 .spot { display: grid; flex: 1 1 0; place-items: center; min-width: 0; min-height: 0; padding: 0; border-radius: 8px; font-size: min(26px, 3.4vh); line-height: 1; }
-.map .free { background: var(--panel); }
+.field .free { background: var(--panel); }
 .map .wall { background: #0d0b1c; }
 .map .spikes { color: var(--coral); }
 .map :is(.closed, .start) { border: 2px dashed var(--panel); }
-.round { flex: none; gap: 1px; width: min(100%, 47vh, 400px); max-width: none; height: auto; max-height: none; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, #c9503d 24%, #e9dcc3 24% 48%, #c9503d 48% 72%, #e9dcc3 72%); }
-.round .row { gap: 1px; }
-.round .free { border-radius: 50%; background: rgb(29 26 57 / 0.16); }
-.map .free[aria-pressed='true'] { background: var(--sun); }
+/* The floor of Chair Riots, with a dot wherever a trap fits */
+.floor { --spot: min(10vw, var(--screen) / 20, 44px); flex: none; gap: 0; width: auto; max-width: none; max-height: none; }
+.floor .row { flex: none; gap: 0; }
+.floor .spot { flex: none; width: var(--spot); height: var(--spot); border-radius: 0; }
+.floor :is(.free, .target) { background: radial-gradient(circle, rgb(29 26 57 / 0.2) 34%, transparent 36%) #e9dcc3; }
+.floor .closed { border: 0; background: #b5a88f; }
+.floor .start { border: 0; background: repeating-linear-gradient(135deg, #c9503d 0 25%, #e9dcc3 25% 50%); }
+.floor .outside { z-index: 2; background: var(--night); } /* covers what sticks out of the target */
+.target { position: relative; }
+.target::before { content: ''; position: absolute; inset: -155%; border-radius: 50%; background: radial-gradient(closest-side, #c9503d 20%, transparent 21% 58%, #c9503d 59%); opacity: 0.6; pointer-events: none; }
+.map button[aria-pressed='true'] { position: relative; z-index: 1; background: var(--sun); }
+.target[aria-pressed='true']::before { z-index: -1; } /* below the trap */
 
 /* Playing: the whole screen belongs to the fingers. web/controls.ts sets --x and --y, from -1 to 1, and --length and --angle for the same */
 :is([data-screen='swipe'], [data-screen='play'], [data-screen='launcher'], [data-screen='calibrate']) :is(main, main *) { touch-action: none; }
@@ -212,10 +222,10 @@ input[type='range'] { max-width: 420px; height: 48px; padding: 0; border: 0; bac
 [data-pressed] .push { transform: translateY(8px); box-shadow: 0 2px 0 var(--sun-edge); }
 
 .launcher { position: relative; display: flex; flex: 1 1 0; align-items: flex-end; justify-content: center; width: 100%; min-height: 0; }
-.launcher.slingshot { align-items: center; }
+.launcher.chair { align-items: center; }
 .launcher.waiting { opacity: 0.4; }
 .arrow { position: absolute; bottom: 26px; width: 26px; height: calc(var(--length, 0) * min(75vw, 40vh)); border-radius: 13px; background: linear-gradient(var(--sun), transparent); transform: rotate(var(--angle, 0)); transform-origin: bottom; }
-.slingshot .arrow { bottom: 50%; }
+.chair .arrow { bottom: 50%; }
 .launcher .walker { position: relative; }
 
 .paused { position: fixed; inset: auto 16px max(16px, env(safe-area-inset-bottom)); padding: 12px; border-radius: 18px; background: var(--panel); font-weight: 700; }
@@ -253,7 +263,7 @@ input[type='range'] { max-width: 420px; height: 48px; padding: 0; border: 0; bac
   [data-screen='camera'] video { grid-area: 1 / 1 / span 5; width: auto; height: min(320px, 85vh); }
   [data-screen='trap'] main { display: grid; grid-template: 1fr auto auto auto 1fr / 1fr 1fr; gap: 10px 24px; justify-items: center; }
   [data-screen='trap'] .map { grid-area: 1 / 1 / -1; height: 100%; }
-  [data-screen='trap'] .round { width: auto; }
+  [data-screen='trap'] .floor { --spot: min(4.5vw, (var(--screen) - 70px) / 10); align-self: center; height: auto; }
   [data-screen='trap'] h1 { grid-row: 2; }
   [data-screen='trap'] main > p { grid-row: 3; }
   [data-screen='trap'] .main { grid-row: 4; }

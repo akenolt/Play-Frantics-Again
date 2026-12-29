@@ -107,7 +107,7 @@ export const SOUNDS = {
     },
   },
 
-  /** The slingshot or the cannon lets go. */
+  /** The cannon shoots, or a chair starts. */
   twang: {
     length: 0.6, repeats: false, peak: 0.7,
     make() {

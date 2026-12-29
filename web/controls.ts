@@ -110,11 +110,6 @@ export class Controls {
     return { x, y: directions === 'all' ? y : 0, upsideDown: false };
   }
 
-  /** Where the launcher points. A slingshot shoots the other way. */
-  get #aim(): Point {
-    const { x, y } = this.#handle.pull;
-    return this.#view?.screen.name === 'launcher' && this.#view.screen.kind === 'slingshot' ? { x: -x, y: -y } : { x, y };
-  }
 
   #down(event: PointerEvent): void {
     const screen = this.#view?.screen;
@@ -141,7 +136,7 @@ export class Controls {
     }
     if (!this.#handle.move(event.pointerId, event, width() * LAUNCHER)) return;
     if (this.#view?.screen.name === 'launcher' && this.#view.screen.ready) {
-      const { x, y } = this.#aim;
+      const { x, y } = this.#handle.pull;
       const shoot = lifted && Math.hypot(x, y) >= SHORTEST;
       this.#options.send({ type: 'launch', ...(shoot ? { x, y } : { x: 0, y: 0 }), shoot, at: event.timeStamp });
     }
@@ -177,14 +172,14 @@ export class Controls {
     const [{ pull, isHeld }, screen] = [this.#handle, this.#view?.screen];
     if (!isHeld || screen?.name !== 'launcher' || !screen.ready || (pull.x === this.#lastPull.x && pull.y === this.#lastPull.y)) return;
     this.#lastPull = pull;
-    this.#options.send({ type: 'launch', ...this.#aim, shoot: false, at: performance.now() });
+    this.#options.send({ type: 'launch', ...pull, shoot: false, at: performance.now() });
   }
 
   /** Moves what follows the finger or the tilt. */
   #move(): void {
     const control = document.querySelector<HTMLElement>('.steer, .launcher');
     if (!control) return;
-    const { x, y } = control.className.includes('launcher') ? this.#aim : this.#lean;
+    const { x, y } = control.className.includes('launcher') ? this.#handle.pull : this.#lean;
     for (const [name, value] of Object.entries({ '--x': x, '--y': -y, '--length': Math.hypot(x, y), '--angle': `${Math.atan2(x, y)}rad` })) control.style.setProperty(name, String(value));
   }
 }
