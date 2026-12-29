@@ -112,6 +112,7 @@ describe('a direct connection', () => {
       return Promise.race([phone.connect({ ...facts, ...wrong }).then(() => 'connected'), sleep(700, 'still waiting')]);
     });
     assert.deepEqual(await Promise.all(others), ['still waiting', 'still waiting']);
+    await until(() => trouble.length > 1); // a busy computer needs longer
     assert.deepEqual(trouble, ['A phone wants to connect directly, from 127.0.0.1.', 'The direct connection to a phone failed: dtls received fatal alert: BadCertificate']);
   });
 
