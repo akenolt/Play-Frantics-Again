@@ -272,7 +272,10 @@ test('without a hill, those who shoot well land there, and tilting brings them d
   assert.deepEqual([first, second].map((player) => player.session.screen('Kings')), ['ROUND_WON', 'ROUND_WON']);
 });
 
-test('the auction ends as soon as everybody has made a bid, and the highest one wins', () => {
+for (const [title, bids, results, coins] of [
+  ['the highest one wins', [[4, 1], [3, 1]], ['ITEM_WON', 'ITEM_LOST'], [1, 5]],
+  ['0 coins win what nobody else wants', [[0, 0], [2, 2]], ['ITEM_WON', 'ITEM_WON'], [5, 3]],
+]) test(`the auction ends as soon as everybody has made a bid, and ${title}`, () => {
   const { simulation, first, second, game, all } = twoKings({ referee: null });
   all('HeldSteady', { button: 0 });
   simulation.run(5);
@@ -284,16 +287,16 @@ test('the auction ends as soon as everybody has made a bid, and the highest one 
   simulation.run(25);
   assert.deepEqual(first.session.levels, ['Kings', 'Auction']);
   assert.deepEqual([first.session.screen('Auction'), first.session.state('Auction').money, first.session.screen('Kings')], ['BIDDING', 5, 'GAME_OFF']);
-  const bid = (player, coins, item) => player.session.send('Auction', 'Bid', { coins, item }, simulation.now);
-  bid(first, 4, 1);
+  const bid = (player, [coins, item]) => player.session.send('Auction', 'Bid', { coins, item }, simulation.now);
+  bid(first, bids[0]);
   simulation.run(3);
   assert.deepEqual([first, second].map((player) => player.session.screen('Auction')), ['BID_MADE', 'BIDDING']);
-  bid(second, 3, 1);
+  bid(second, bids[1]);
   simulation.run(1);
-  assert.deepEqual([first, second].map((player) => player.session.screen('Auction')), ['ITEM_WON', 'ITEM_LOST']);
-  assert.deepEqual([first, second].map((player) => player.session.state('Auction').coins), [1, 5]);
+  assert.deepEqual([first, second].map((player) => player.session.screen('Auction')), results);
+  assert.deepEqual([first, second].map((player) => player.session.state('Auction').coins), coins);
   simulation.run(13);
-  assert.deepEqual([first.session.levels, first.session.screen('Kings'), first.session.state('Kings').coins], [['Kings'], 'LAUNCHER', 1]);
+  assert.deepEqual([first.session.levels, first.session.screen('Kings'), first.session.state('Kings').coins], [['Kings'], 'LAUNCHER', coins[0]]);
 });
 
 test('whoever is out can sabotage those who still run, again and again', () => {

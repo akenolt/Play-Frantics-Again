@@ -78,9 +78,11 @@ test('every screen has a text, and its buttons send what the relay understands',
   }
 });
 
-test('bids for the item and the coins that the player has chosen', () => {
-  const screen = { name: 'auction', items: ['Crown', 'Anvil', 'Banana'], money: 12 };
-  const pieces = all(showScreen({ ...VIEW, screen }, { ...LOCAL, item: 2, coins: 7 }));
+test('bids for the item and the coins that the player has chosen, also 0 coins', () => {
+  const show = (item, coins, money = 12) => all(showScreen({ ...VIEW, screen: { name: 'auction', items: ['Crown', 'Anvil', 'Banana'], money } }, { ...LOCAL, item, coins }));
+  assert.deepEqual(messagesOf(show(null, 7)), [], 'the player has to choose something first');
+  for (const money of [12, 0]) assert.deepEqual(messagesOf(show(1, 0, money)), [{ type: 'bid', coins: 0, item: 1 }]);
+  const pieces = show(2, 7);
   assert.deepEqual(messagesOf(pieces), [{ type: 'bid', coins: 7, item: 2 }]);
   assert.ok(pieces.includes('Bid 7 coins'));
   assert.deepEqual(pieces.filter((piece) => piece.attributes?.['data-item']).map((piece) => piece.attributes['aria-pressed']), ['false', 'false', 'true']);

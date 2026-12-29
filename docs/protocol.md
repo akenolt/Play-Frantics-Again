@@ -320,12 +320,14 @@ In some minigames, those who are out can bother the others. **Confirmed** by the
 
 An auction is a level of its own, on top of the minigame that it interrupts. The Grand Finale has one too, but inside its own level. **Confirmed** by our recordings:
 
-1. The console sends the screen `BIDDING`, the offers (`items`, a list of [item numbers](#items)) and how many coins the player can spend (`money`).
-2. The phone sends one `Bid`, with the number of coins and the offer (`item`, counted from 0). The app also sent 0 coins for offer 0 when the player wanted nothing.
-3. The console answers with `BID_MADE`, and with `ITEM_WON` or `ITEM_LOST` half a second later. In the finale, `ITEM_WON` came at once. With several people, it probably waits for the last bid (**likely**).
-4. Without a bid, `ITEM_LOST` comes after 90 seconds.
+1. The console sends the screen `BIDDING`, the offers (`items`, a list of [item numbers](#items)) and how many coins the player can spend (`money`). Kings of the Hill had three offers each time, and the finale four.
+2. The phone sends one `Bid`, with the number of coins and the offer (`item`, counted from 0).
+3. The console answers with `BID_MADE`. That state repeats the bid (`bid` and `chosenItem`).
+4. Half a second after the last player's bid, everybody gets `ITEM_WON` or `ITEM_LOST`, and the coins that are left. In the finale, this comes at once, and the last player doesn't get `BID_MADE`.
+5. Without a bid, `ITEM_LOST` comes after 90 seconds.
 
-With `ITEM_WON`, the state also has the price (`bid`) and the coins that are left. If the player bids at least one coin, `BID_MADE` repeats the number of coins, too. A bid that loses costs nothing.
+- **The highest bid wins, even if it's 0 coins.** On 2026-12-29, somebody got an item for 0 coins because nobody else had chosen it, and another 0 coins lost against a bid of 6 (**confirmed**). A tie is probably decided at random (**likely**).
+- **A bid that loses costs nothing. In the finale, though, everybody's coins are gone after the auction,** whatever they've bid. On 2026-12-29, one player had bid 6 of 49 coins, one 11 of 59, and one 0 of 25. Afterwards, they all had 0 (**confirmed**).
 
 ### Items
 

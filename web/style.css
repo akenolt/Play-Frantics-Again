@@ -178,6 +178,11 @@ video.portrait { transform: scaleX(-1); } /* like a mirror */
 .item .emoji { font-size: 40px; }
 .item span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .item[aria-pressed='true'] { border-color: var(--sun); }
+/* The finale has four offers. The button should be on the screen with them, even on a small phone. */
+@media (max-width: 480px) {
+  .items:has(> :nth-child(4)) { grid-template-columns: 1fr 1fr; }
+  .items:has(> :nth-child(4)) > .item { padding-block: 8px; }
+}
 input[type='range'] { max-width: 420px; height: 48px; padding: 0; border: 0; background: none; accent-color: var(--sun); touch-action: none; }
 
 /* Hiding a trap */
@@ -246,6 +251,7 @@ input[type='range'] { max-width: 420px; height: 48px; padding: 0; border: 0; bac
   .push { flex: 1 1 30%; align-self: stretch; }
   .item { flex-direction: row; gap: 10px; padding: 6px; font-size: 17px; }
   .item .emoji { font-size: 28px; }
+  .items:has(> :nth-child(4)) > .item { font-size: 14px; }
   .face { --size: 46px; }
   .players { display: grid; grid-template-columns: 1fr 1fr; max-width: 640px; }
   .players li { padding-block: 3px; }

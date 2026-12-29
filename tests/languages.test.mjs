@@ -83,9 +83,9 @@ test('no text is broken, or has something of another language in it', () => {
 
 test('coins have the right form after each number', () => {
   const bids = (code, ...counts) => counts.map((count) => TEXTS[code].auction.bid(count));
-  assert.deepEqual(bids('en', 1, 2), ['Bid 1 coin', 'Bid 2 coins']);
-  assert.deepEqual(bids('uk', 1, 2, 4, 5, 11, 12, 21, 22, 25), ['1 монету', '2 монети', '4 монети', '5 монет', '11 монет', '12 монет', '21 монету', '22 монети', '25 монет'].map((coins) => `Поставити ${coins}`));
-  assert.deepEqual(bids('ru', 1, 2, 4, 5, 11, 12, 21, 22, 25), ['1 монету', '2 монеты', '4 монеты', '5 монет', '11 монет', '12 монет', '21 монету', '22 монеты', '25 монет'].map((coins) => `Поставить ${coins}`));
+  assert.deepEqual(bids('en', 0, 1, 2), ['Bid 0 coins', 'Bid 1 coin', 'Bid 2 coins']);
+  assert.deepEqual(bids('uk', 0, 1, 2, 4, 5, 11, 12, 21, 22, 25), ['0 монет', '1 монету', '2 монети', '4 монети', '5 монет', '11 монет', '12 монет', '21 монету', '22 монети', '25 монет'].map((coins) => `Поставити ${coins}`));
+  assert.deepEqual(bids('ru', 0, 1, 2, 4, 5, 11, 12, 21, 22, 25), ['0 монет', '1 монету', '2 монеты', '4 монеты', '5 монет', '11 монет', '12 монет', '21 монету', '22 монеты', '25 монет'].map((coins) => `Поставить ${coins}`));
   assert.deepEqual([TEXTS.uk, TEXTS.ru].map(({ coins }) => coins(1)), ['1 монета', '1 монета']);
 });
 

@@ -47,7 +47,7 @@ function* screensIn(language) {
     if (button && tiltOf(game)) yield show({ name: 'play', game, button: 'free' }, { needsStick: true });
     if (mission) yield show({ name: 'mission', task: 'special', game, target: null });
   }
-  for (let i = 0; i < NAMES.length; i += 3) yield show({ name: 'auction', items: NAMES.slice(i, i + 3), money: 132 }, { item: 0, coins: 21 + i });
+  for (let i = 0; i < NAMES.length; i += 4) yield show({ name: 'auction', items: NAMES.slice(i, i + 4), money: 132 }, { item: 0, coins: 21 + i });
 }
 
 const escaped = (text) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;');

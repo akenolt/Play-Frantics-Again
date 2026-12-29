@@ -162,12 +162,13 @@ const SCREENS: Screens = {
     text(needsStick ? calibrate.noTilt : isSteady ? calibrate.still : calibrate.middle(animal)),
   ],
 
+  // Even 0 coins can win something, if nobody else wants the same. So the player always has to choose.
   auction: ({ items, money }, _, { item: chosen, coins, texts }) => [
     title(texts.auction.title),
-    piece('div', { class: 'items' }, ...items.map((name, i) => choice(item(name, texts), i, chosen ?? 0, { class: 'item' }))),
+    piece('div', { class: 'items' }, ...items.map((name, i) => choice(item(name, texts), i, chosen, { class: 'item' }))),
     ...(money > 0 ? [piece('input', { type: 'range', id: 'coins', min: 0, max: money, value: coins, 'aria-label': texts.auction.yourBid })] : []),
     text(money > 0 ? texts.auction.money(money) : texts.auction.noMoney),
-    button([coins > 0 ? texts.auction.bid(coins) : texts.auction.nothing], { type: 'bid', coins, item: coins > 0 ? chosen ?? 0 : 0 }),
+    button([texts.auction.bid(coins)], { type: 'bid', coins, item: chosen ?? 0 }, { disabled: chosen === null }),
   ],
 
   call: (_, __, { texts: { call } }) => [

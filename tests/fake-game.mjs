@@ -345,8 +345,10 @@ export class Game {
     const complete = () => people.every((person) => person.bid || !person.link);
     yield [90.55, complete];
     if (complete()) yield 0.5;
+    // The highest bid wins, even if it's 0 coins. The PS5 probably draws lots if it's a tie. Here, the first player wins.
+    const bidders = people.filter((person) => person.bid).sort((a, b) => b.bid.coins - a.bid.coins);
     for (const person of people) {
-      const won = person.bid?.coins > 0 && people.every((other) => other === person || other.bid?.item !== person.bid.item || other.bid.coins < person.bid.coins);
+      const won = person.bid && bidders.find(({ bid }) => bid.item === person.bid.item) === person;
       if (won) person.coins -= person.bid.coins;
       this.#stage.change([person], won ? { bid: person.bid.coins, coins: person.coins, ...ITEM_WON } : ITEM_LOST);
     }
