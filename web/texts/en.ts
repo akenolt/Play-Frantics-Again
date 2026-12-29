@@ -189,8 +189,17 @@ export const en = {
   box: {
     title: (animal: string | null): string => `Your ${animal ?? 'animal'} is in the box`,
     hit: 'Hit the box',
+    /** Takes the place of the first text below if the page notices when the phone is shaken. */
+    shake: 'Shake your phone three times!',
     left: ['Hit it three times!', 'Two more!', 'Once more!'],
     hereItComes: (animal: string | null): string => `Here comes your ${animal ?? 'animal'}!`,
+  },
+  /** The TV shows the new character, and each shake changes how it looks. If the page doesn't notice shakes, a tap on the animal does the same. */
+  look: {
+    shake: (animal: string | null): string => `Shake your phone to give your ${animal ?? 'animal'} another look.`,
+    tap: (animal: string | null): string => `Tap your ${animal ?? 'animal'} to give it another look.`,
+    change: 'Another look',
+    keep: 'I like it',
   },
   waiting: { title: "You're ready", others: 'Now we wait for the others.' },
   start: {
@@ -278,7 +287,8 @@ export const en = {
     states: {
       joining: 'Is joining',
       animal: 'Is choosing an animal',
-      box: 'Still has to hit the box',
+      box: 'Still has to open the box',
+      look: 'Is choosing a look',
       ready: 'Is ready to start',
       in: 'In the game',
       away: 'The phone is away. I keep the seat for a minute.',

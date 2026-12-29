@@ -17,6 +17,7 @@ export const SCREENS = [
   [{ name: 'connecting', trouble: 'no room' }],
   [{ name: 'animal', animals: ANIMALS }, { type: 'animal', animal: 2 }, { type: 'confirm' }],
   [{ name: 'box' }, { type: 'shake' }],
+  [{ name: 'look' }, { type: 'shake' }, { type: 'keep' }],
   [{ name: 'waiting' }],
   [{ name: 'start', players: RUNNERS }, { type: 'start' }],
   [{ name: 'ready', game: 'Friendless Runner' }, { type: 'ready' }],
@@ -47,9 +48,9 @@ export const SCREENS = [
   ...['round', 'game', 'auction'].flatMap((of) => [true, false].map((won) => [{ name: 'result', of, won }])),
 ];
 export const VIEW = { name: 'Anna', animal: 'Elk', coins: 3, paused: false, tilt: null };
-export const LOCAL = { texts: TEXTS.en, since: 0.5, hits: 0, item: null, coins: 0, needsStick: false, isStill: false, isSteady: false, portrait: null, photos: new Map() };
+export const LOCAL = { texts: TEXTS.en, since: 0.5, shakes: 0, item: null, coins: 0, canShake: false, needsStick: false, isStill: false, isSteady: false, portrait: null, photos: new Map() };
 /** What the player does while a screen is up, and how the console wants to know the tilt. */
-export const SITUATIONS = [{}, { tilt: 'sideways' }, { tilt: 'all', needsStick: true }, { isStill: true }, { isStill: true, isSteady: true }];
+export const SITUATIONS = [{}, { tilt: 'sideways' }, { tilt: 'all', needsStick: true }, { isStill: true }, { isStill: true, isSteady: true }, { canShake: true }];
 
 /** The pieces and everything inside them. */
 export const all = (pieces) => pieces.flatMap((piece) => [piece, ...(piece.pieces ? all(piece.pieces) : [])]);

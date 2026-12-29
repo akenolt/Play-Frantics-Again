@@ -17,6 +17,7 @@ const FIELDS: { readonly [Type in FromPhone['type']]: Readonly<Record<string, Ch
   animal: { animal: isWhole(11) },
   confirm: {},
   shake: {},
+  keep: {},
   start: {},
   ready: {},
   swipe: { x: isNumber(-10, 10), y: isNumber(-10, 10), at: isClock },

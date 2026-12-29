@@ -238,6 +238,7 @@ describe('the relay, over real network connections on this computer', { concurre
           if (screens.at(-1) !== screen.name) screens.push(screen.name);
           if (screen.name === 'animal') send({ type: 'confirm' });
           else if (screen.name === 'box') for (let i = 0; i < 3; i++) send({ type: 'shake' });
+          else if (screen.name === 'look') send({ type: 'keep' });
           else if (screen.name === 'start' || screen.name === 'ready') send({ type: screen.name });
           if (screen.name === 'swipe') {
             // Every second swipe reports a finger movement that was 200 ms ago.
@@ -250,7 +251,7 @@ describe('the relay, over real network connections on this computer', { concurre
       });
       send({ type: 'join', key: 'k'.repeat(24), name: 'Zoë', photo: PHOTO });
       await over;
-      assert.deepEqual(screens, ['connecting', 'animal', 'box', 'start', 'watch', 'ready', 'watch', 'swipe', 'watch'], relay.output);
+      assert.deepEqual(screens, ['connecting', 'animal', 'box', 'look', 'start', 'watch', 'ready', 'watch', 'swipe', 'watch'], relay.output);
       const [seat] = game.fake.seats.values();
       assert.deepEqual([seat.name, Buffer.from(seat.photo).toString('base64')], ['Zoë', PHOTO]);
       assert.match(relay.output, /\d\d:\d\d:\d\d {2}Zoë joins\./);

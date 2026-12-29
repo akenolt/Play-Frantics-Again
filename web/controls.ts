@@ -1,13 +1,15 @@
 // The controls of the minigames: swiping, the big button, the launcher, and tilting. This file turns fingers and the tilt into messages.
-// screens.ts says what the controls look like, and here, they only move.
+// screens.ts says what the controls look like, and here, they only move. Before the first game, this also notices when the phone is shaken.
 
 import type { FromPhone, Screen, View } from '../relay/messages.ts';
 import { Handle } from './handle.ts';
+import { MotionSensor } from './motion.ts';
 import { type OnSwipe, type Point, SwipeDetector } from './swipes.ts';
-import { type Lean, lean, TiltSensor, UPRIGHT } from './tilt.ts';
+import { type Lean, lean, UPRIGHT } from './tilt.ts';
 
 /** On these screens, everything belongs to the fingers. The browser doesn't get to scroll, zoom or go back a page meanwhile. */
 const SCREENS: readonly Screen['name'][] = ['swipe', 'play', 'launcher', 'calibrate'];
+const TO_SHAKE: readonly Screen['name'][] = ['box', 'look'];
 
 // These times are in milliseconds.
 /** The official app sends the tilt ten times per second, too, and what comes from the launcher and the calibration 30 times. */
@@ -24,13 +26,15 @@ const SHORTEST = 0.15;
 
 export interface ControlsOptions {
   readonly send: (message: FromPhone) => void;
+  /** The player has shaken the phone on a screen that waits for it. */
+  readonly onShake: () => void;
   /** Comes when the screen should look different. */
   readonly onChange: () => void;
 }
 
 export class Controls {
   readonly #options: ControlsOptions;
-  readonly #sensor: TiltSensor;
+  readonly #sensor: MotionSensor;
   readonly #swipes = new SwipeDetector((...swipe) => this.#swipe(...swipe));
   readonly #handle = new Handle();
   #view: View | null = null;
@@ -47,7 +51,11 @@ export class Controls {
 
   constructor(options: ControlsOptions) {
     this.#options = options;
-    this.#sensor = new TiltSensor((isFirst) => { if (isFirst) options.onChange(); else this.#move(); });
+    this.#sensor = new MotionSensor({
+      onTilt: (isFirst) => { if (isFirst) options.onChange(); else this.#move(); },
+      onShake: () => { if (this.#view && !this.#view.paused && TO_SHAKE.includes(this.#view.screen.name)) options.onShake(); },
+      onMotion: options.onChange,
+    });
     document.addEventListener('pointerdown', (event) => this.#down(event));
     document.addEventListener('pointermove', (event) => this.#drag(event));
     document.addEventListener('pointerup', (event) => this.#up(event, true));
@@ -61,7 +69,7 @@ export class Controls {
     }, PULL);
   }
 
-  /** Call this during a tap, because the browser may have to ask the player if the page may know the tilt. */
+  /** Call this during a tap, because the browser may have to ask the player if the page may know how the phone is held and moved. */
   start(): void {
     this.#sensor.start();
   }
@@ -69,6 +77,11 @@ export class Controls {
   /** The browser doesn't tell how the phone is tilted. Then, a finger steers. */
   get needsStick(): boolean {
     return this.#sensor.angles === null;
+  }
+
+  /** The browser tells how the phone is moved. Otherwise, the player taps instead of shaking it. */
+  get canShake(): boolean {
+    return this.#sensor.canShake;
   }
 
   /** The player is holding the phone still. */

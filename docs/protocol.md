@@ -135,7 +135,7 @@ The game starts with this screen (level 0). On the TV, each new character is ins
 1. **`PhotoReady`** (106) after taking the photo. The console gives the player an animal and uses its name until the player has one.
 2. **`PickAnimal`** (109), only if the player picks another animal. The console answers with a full state, in which `gotAnimal` says whether the player gets it.
 3. **`PhotoAndName`** (108) when the player confirms: the photo as a JPG file, and the name. The console ignores shakes until it has this. In the recording, the photo has 256 × 256 pixels, quality 75 and only 2.9 kB, because it shows a wall instead of a face. The official app's names have at most 16 letters (**likely**).
-4. **`Shake`** (107) for each shake of the phone, at most four per second. After three shakes, the character is finished. The message has no content, so a tap on a button does the same.
+4. **`Shake`** (107) for each shake of the phone. After three shakes, the character jumps out of the box and is finished. The message has no content, so a tap on a button does the same.
 
 `StartGame` (110) asks the console to start the game. **Likely:** any player can send it, one is enough, and the console ignores it until everybody is finished.
 
@@ -146,6 +146,7 @@ When all players are finished, the console switches their phones to the screen `
 **Confirmed** by the recording and our tests:
 
 - The order of the messages, the console's answers, and that three shakes are enough
+- More shakes may follow, even after `ALL_DONE`. In the recording, there were four, with pauses of 0.27 to 0.41 seconds, and `ALL_DONE` came 0.07 seconds after the third one.
 - After the finale, the console returned to this screen, and the phone stayed connected without joining again.
 - A player who already has an animal keeps it when taking the photo.
 - The console refuses an animal that somebody else has. It answers with a full state in which `gotAnimal` is false. The player keeps the animal from before, and the others hear nothing.
@@ -153,7 +154,9 @@ When all players are finished, the console switches their phones to the screen `
 **Likely:**
 
 - A player whose old animal now belongs to somebody else gets a new one, just like somebody without an animal: a random one that is free.
-- Each shake after the third one changes how the character looks.
+- Each shake after the third one gives the character another look, at random, until the game starts.
+- The official app counts a shake when the acceleration is more than twice as strong as gravity, either with gravity itself in it or without. It counts at most one in 0.25 seconds. The console checks nothing of this, so it's up to the phone.
+- If the player does nothing for ten seconds, the official app sends the shakes by itself. Our page waits.
 
 ### Names and languages
 

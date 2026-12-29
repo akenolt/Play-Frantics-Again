@@ -6,7 +6,7 @@ import { face, picture, text, title } from './common.ts';
 import { piece, type Piece } from './pieces.ts';
 import type { Texts } from './texts/en.ts';
 
-const SIGNS: Readonly<Record<Guest['state'], string>> = { joining: '⏳', animal: '⏳', box: '⏳', ready: '✅', in: '✅', away: '📵', out: '💤', 'no answer': '⚠️', lost: '⚠️', 'no room': '⚠️' };
+const SIGNS: Readonly<Record<Guest['state'], string>> = { joining: '⏳', animal: '⏳', box: '⏳', look: '⏳', ready: '✅', in: '✅', away: '📵', out: '💤', 'no answer': '⚠️', lost: '⚠️', 'no room': '⚠️' };
 
 const small = (content: string): Piece => piece('p', { class: 'small' }, content);
 

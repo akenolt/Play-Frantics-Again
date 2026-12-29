@@ -29,8 +29,10 @@ export type FromPhone =
   | { readonly type: 'animal'; readonly animal: number }
   /** The player is happy with the animal. */
   | { readonly type: 'confirm' }
-  /** The player hits the box with the new character. In the app, they shake the phone for that. */
+  /** The player has shaken the phone, or tapped instead. Three shakes open the box, and each further one gives the character another look. */
   | { readonly type: 'shake' }
+  /** The player likes how the character looks. */
+  | { readonly type: 'keep' }
   /** Everybody is here, the game can start. */
   | { readonly type: 'start' }
   /** The player has read what's on the screen and wants to go on. */
@@ -94,7 +96,10 @@ export type Screen =
   /** There is no connection to the console yet, or not any more. */
   | { readonly name: 'connecting'; readonly trouble: 'no answer' | 'lost' | 'no room' | null }
   | { readonly name: 'animal'; readonly animals: readonly Animal[] }
+  /** The new character is in a box, and the player has to shake it out. */
   | { readonly name: 'box' }
+  /** The character is out, and the player can shake on until they like how it looks. */
+  | { readonly name: 'look' }
   /** The character is finished, but others are still busy. */
   | { readonly name: 'waiting' }
   /** All characters are finished. */

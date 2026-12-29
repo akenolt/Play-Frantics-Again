@@ -34,8 +34,10 @@ What the phone shows in each minigame, and how sure we are that it works.
 
 ## How to steer
 
-- **Tilt:** nothing happens while the upper edge of the phone is raised by about 40°, as in the official app. Safari asks once if the page may use the sensor, right after the tap on "Join".
-- **Without tilt,** the player drags the animal on the screen instead. That happens if the player has refused, or if the page comes [without HTTPS](how-it-works.md#why-the-page-comes-from-the-internet).
+- **Shake** the phone three times at the beginning, and the animal jumps out of its box. Each further shake gives it another look on the TV, until the player taps on "I like it" (**likely**). Tapping on the box or on the animal does the same. So far, we've only tried this with made-up movements and the fake console.
+- **Tilt:** nothing happens while the upper edge of the phone is raised by about 40°, as in the official app.
+- **Safari asks once** if the page may use the motion sensors, right after the tap on "Join".
+- **Without the sensors,** the player taps on the box, and drags the animal on the screen instead of tilting the phone. That happens if the player has refused, or if the page comes [without HTTPS](how-it-works.md#why-the-page-comes-from-the-internet).
 - **The cannon and the chair** shoot to where the finger moves, counted from the point where it first touches the screen.
 
 ## The photo

@@ -19,6 +19,7 @@ import { watchHolds } from '../web/hold.ts';
 import { TEXTS } from '../web/language.ts';
 import { showCamera, showElsewhere, showHeader, showJoin, showOutdated, showScreen, showUninvited } from '../web/screens.ts';
 import { SwipeDetector } from '../web/swipes.ts';
+import { edit } from '../web/typing.ts';
 import { anything, openBrowser } from './browser.mjs';
 import { all, LOCAL, RUNNERS, SCREENS, SITUATIONS, VIEW } from './screens.mjs';
 
@@ -207,8 +208,8 @@ class Guest {
   #now = 0;
   #page;
 
-  /** `stored` is the browser's memory, and `mediaDevices` is what it knows about cameras. */
-  constructor({ stored = {}, mediaDevices } = {}) {
+  /** `stored` is the browser's memory, and `mediaDevices` is what it knows about cameras. Everything in `more` is there for the page, too. */
+  constructor({ stored = {}, mediaDevices, ...more } = {}) {
     const guest = this;
     class WebSocket {
       static OPEN = 1;
@@ -219,7 +220,7 @@ class Guest {
       close() {}
     }
     const performance = { now: () => this.#now };
-    this.#page = openBrowser(PAGE, { stored, navigator: { languages: ['en'], mediaDevices }, WebSocket, performance, scrollTo() {}, createImageBitmap: async () => ({ close() {} }) });
+    this.#page = openBrowser(PAGE, { stored, navigator: { languages: ['en'], mediaDevices }, WebSocket, performance, scrollTo() {}, createImageBitmap: async () => ({ close() {} }), ...more });
   }
 
   find(what) { return this.#page.document.querySelector(what); }
@@ -234,6 +235,9 @@ class Guest {
     this.#page.fire(type, event);
   }
   taps(what) { this.does('click', { target: this.find(what) }); }
+  tapsOn(text) { this.does('click', { target: this.#page.main.querySelectorAll('button').find((button) => button.textContent === text) }); }
+  /** The phone is moved this hard, in m/s². */
+  moves(force) { this.does('devicemotion', { accelerationIncludingGravity: { x: 0, y: force, z: 0 }, acceleration: null, timeStamp: this.#now }); }
   types(name) { this.does('input', { target: Object.assign(this.find('#name'), { value: name }) }); }
   /** Has taken a photo with the phone's own camera app. */
   async brings(photo) {
@@ -369,6 +373,109 @@ test('the photo comes from the camera, or from the camera app if the page may no
   assert.deepEqual([hasOpened, file.getAttribute('capture'), shy.sees('Tap again')], [true, 'user', false]);
   await shy.brings('a photo');
   assert.deepEqual([shy.buttons, shy.portrait], [WITH_PHOTO, 'a photo']);
+});
+
+test('shaking the phone opens the box, and goes on to change the look until the player likes it', async () => {
+  let boxAgain;
+  const guest = new Guest({ setTimeout: (callback, delay) => { if (delay === 5000) boxAgain = callback; } });
+  guest.types('Anna');
+  await guest.brings('a photo');
+  guest.joins();
+  const shows = (name, more) => guest.hears({ type: 'view', view: { ...VIEW, screen: { name }, ...more } });
+  const sends = (action) => {
+    const { length } = guest.line.sent;
+    action();
+    return guest.line.sent.slice(length).map(({ type }) => type);
+  };
+  const shake = () => guest.moves(30);
+
+  shows('animal', { screen: { name: 'animal', animals: [] } });
+  assert.deepEqual(sends(shake), []);
+  shows('box');
+  assert.ok(guest.sees('Shake your phone three times!'));
+  assert.deepEqual(sends(() => guest.moves(9.81)), []);
+  assert.deepEqual([sends(shake), guest.sees('Two more!')], [['shake'], true]);
+  shows('box', { paused: true });
+  assert.deepEqual([sends(shake), guest.sees('Two more!')], [[], true]);
+  shows('box');
+  assert.deepEqual([sends(() => guest.tapsOn('📦')), guest.sees('Once more!')], [['shake'], true], 'a tap does the same');
+  assert.deepEqual([sends(shake), guest.sees('Here comes your Elk!')], [['shake'], true]);
+  assert.deepEqual(sends(shake), ['shake'], 'maybe the console has missed one');
+  boxAgain();
+  assert.ok(guest.sees('Shake your phone three times!'));
+  for (let i = 0; i < 3; i++) shake();
+
+  shows('look');
+  assert.ok(guest.sees('Shake your phone to give your Elk another look.'));
+  for (let i = 0; i < 5; i++) assert.deepEqual(sends(shake), ['shake']);
+  assert.deepEqual([sends(() => guest.tapsOn(guest.buttons[0])), sends(() => guest.tapsOn('I like it'))], [['shake'], ['keep']]);
+  shows('box');
+  assert.ok(guest.sees('Shake your phone three times!'), 'before the next game, it starts from scratch');
+});
+
+test('without a word about how the phone is moved, the page asks for taps', () => {
+  const words = (name, canShake) => all(showScreen({ ...VIEW, screen: { name } }, { ...LOCAL, canShake })).filter((piece) => typeof piece === 'string').join(' ');
+  assert.match(words('box', true), /Shake your phone three times!/);
+  assert.match(words('box', false), /Hit it three times!/);
+  assert.match(words('look', true), /Shake your phone/);
+  assert.match(words('look', false), /Tap your Elk/);
+});
+
+/** The browser's field for the name, with the part that is selected. */
+function field(value, selectionStart = value.length, selectionEnd = selectionStart) {
+  return {
+    value, maxLength: 16, selectionStart, selectionEnd,
+    setRangeText(text, start, end, select) {
+      assert.equal(select, 'end');
+      this.value = this.value.slice(0, start) + text + this.value.slice(end);
+      this.selectionStart = this.selectionEnd = start + text.length;
+    },
+  };
+}
+
+test('the page types the name itself on an iPhone, which would otherwise want to undo it when it is shaken', async () => {
+  const after = (start, ...edits) => {
+    for (const [inputType, data = null] of edits) assert.equal(edit(start, { inputType, data }), true, inputType);
+    return [start.value, start.selectionStart];
+  };
+  const typed = (...letters) => letters.map((letter) => ['insertText', letter]);
+  assert.deepEqual(after(field(''), ...typed('A', 'n', 'n', 'a')), ['Anna', 4]);
+  assert.deepEqual(after(field('Ana', 1), ...typed('n')), ['Anna', 2], 'in the middle');
+  assert.deepEqual(after(field('Anna', 1, 3), ...typed('x')), ['Axa', 2], 'in place of what is selected');
+  assert.deepEqual(after(field('Anna', 1, 3), ['deleteContentBackward']), ['Aa', 1]);
+  assert.deepEqual(after(field('Zoë'), ['deleteContentBackward']), ['Zo', 2]);
+  assert.deepEqual(after(field('Zoe\u0308'), ['deleteContentBackward']), ['Zo', 2], 'also if the dots are a letter of their own');
+  assert.deepEqual(after(field('Ben🦊'), ['deleteContentBackward']), ['Ben', 3]);
+  assert.deepEqual(after(field('', 0), ['deleteContentBackward']), ['', 0]);
+  assert.deepEqual(after(field('Anna', 0), ['deleteContentBackward']), ['Anna', 0]);
+  assert.deepEqual(after(field('Anna Maria '), ['deleteWordBackward'], ['deleteWordBackward'], ['deleteWordBackward']), ['', 0]);
+  assert.deepEqual(after(field('Anna Maria'), ['deleteWordBackward']), ['Anna ', 5]);
+  assert.deepEqual(after(field('Anna Maria', 5), ['deleteSoftLineBackward']), ['Maria', 0]);
+  assert.deepEqual(after(field('Anna'), ['insertFromPaste', ' and all of her friends']), ['Anna and all of ', 16]);
+  assert.deepEqual(after(field('123456789012345'), ['insertText', '🦊']), ['123456789012345', 15], 'half an emoji would be no use');
+  const long = field('𝒜𝓃𝓃𝒶'.repeat(4));
+  assert.deepEqual(after(long, ['insertText', 'x']), [long.value, 32], 'already too long');
+  for (const [inputType, data = null] of [['insertText'], ['deleteByCut'], ['insertReplacementText', 'Anne'], ['insertCompositionText', 'あ']]) {
+    const start = field('Anna');
+    assert.deepEqual([edit(start, { inputType, data }), start.value], [false, 'Anna'], inputType);
+  }
+
+  for (const isPhone of [true, false]) {
+    const guest = new Guest({ CSS: { supports: (name) => isPhone && name === '-webkit-touch-callout' } });
+    const input = Object.assign(guest.find('#name'), field(''));
+    const types = (data, { target = input, cancelable = true, isComposing = false } = {}) => {
+      let isPrevented = false;
+      guest.does('beforeinput', { target, cancelable, isComposing, inputType: 'insertText', data, preventDefault() { isPrevented = true; } });
+      return isPrevented;
+    };
+    assert.deepEqual([...'Ole'].map((letter) => types(letter)), Array(3).fill(isPhone));
+    assert.deepEqual([types('x', { cancelable: false }), types('x', { isComposing: true }), types('x', { target: guest.find('#file') })], [false, false, false]);
+    assert.equal(input.value, isPhone ? 'Ole' : '');
+    if (!isPhone) continue;
+    await guest.brings('a photo');
+    guest.joins();
+    assert.equal(guest.line.sent[0].name, 'Ole');
+  }
 });
 
 test('some buttons only count once they have been held for as long as in the app', (t) => {

@@ -67,18 +67,19 @@ export function openBrowser(page, { languages = ['en-US'], stored = {}, ...more 
   main.textContent = 'This browser is too old';
   const parts = { main };
   const listeners = [];
+  const addEventListener = (type, listener) => { listeners.push({ type, listener }); };
   const document = {
     title: '', documentElement: { lang: 'en' }, body: anything,
     getElementById: (id) => (parts[id] ??= new Element(id)),
     querySelector: (what) => Object.values(parts).map((part) => (part.matches(what) ? part : part.querySelector(what))).find(Boolean) ?? null,
     createElement: (name) => (name === 'canvas' ? canvas() : new (KINDS[name] ?? Element)(name)),
     createTextNode: (text) => new Text(text),
-    addEventListener: (type, listener) => { listeners.push({ type, listener }); },
+    addEventListener,
   };
   const localStorage = { getItem: (name) => stored[name] ?? null, setItem: (name, text) => { stored[name] = text; } };
   new Script(script).runInNewContext({
     document, navigator: { languages }, localStorage, location: { hash: '', protocol: 'http:', host: 'play.example.com', pathname: '/' }, performance, crypto, AbortSignal,
-    Element, Text, HTMLInputElement, HTMLSelectElement, addEventListener() {}, setInterval() {}, setTimeout() {}, ...more,
+    Element, Text, HTMLInputElement, HTMLSelectElement, addEventListener, setInterval() {}, setTimeout() {}, ...more,
   });
   /** Something happens on the page. */
   const fire = (type, event = {}) => { for (const known of listeners) if (known.type === type) known.listener(event); };

@@ -58,7 +58,7 @@ test('each screen on which there is something to do makes itself heard', () => {
   for (const name of ['ready', 'calibrate', 'swipe', 'auction', 'sabotage', 'give', 'trap']) assert.equal(sound({ name }), 'ding', name);
   assert.deepEqual(['free', 'blocked', null].map((button) => sound({ name: 'play', button })), ['ding', 'ding', null], 'without a button, there is only the tilt');
   assert.deepEqual([false, true].map((ready) => sound({ name: 'launcher', ready })), [null, 'ding']);
-  for (const name of ['animal', 'box', 'waiting', 'start', 'watch', 'crowns', 'countdown', 'finish', 'result']) assert.equal(sound({ name }), null, name);
+  for (const name of ['animal', 'box', 'look', 'waiting', 'start', 'watch', 'crowns', 'countdown', 'finish', 'result']) assert.equal(sound({ name }), null, name);
   const connecting = (trouble, isNew) => sound({ name: 'connecting', trouble }, isNew);
   assert.deepEqual([connecting(null, true), connecting('no answer', true), connecting(null, false)], ['scan', null, null]);
 });

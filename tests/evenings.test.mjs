@@ -1,5 +1,6 @@
 // Plays whole evenings with a real PS5 again, from what tools/keep-evening.mjs has kept of the recordings. The fake console says what the
-// PS5 said, at the same times, and the phone does what the player did. The relay has to tell the console the same as on that evening.
+// PS5 said, at the same times, and the phone does what the player did. The relay has to tell the console the same as on that evening. Only
+// one thing is new: since 2026-12-29, players also say when they like the look of their character, but the console doesn't hear that.
 
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -74,6 +75,7 @@ for (const file of readdirSync(FOLDER)) {
     const receive = phone.receive.bind(phone);
     phone.receive = (message) => {
       receive(message);
+      if (phone.view.screen.name === 'look') phone.send({ type: 'keep' });
       const [{ state }] = party.room.guests;
       if (state !== states.at(-1)) states.push(state);
     };
@@ -95,7 +97,7 @@ for (const file of readdirSync(FOLDER)) {
       if (action) phone.send(action(values, phone));
     }
     party.run(1);
-    assert.deepEqual(states, ['joining', 'animal', 'box', 'ready', 'in'], 'also while the player waits for the others in a game');
+    assert.deepEqual(states, ['joining', 'animal', 'box', 'look', 'ready', 'in'], 'also while the player waits for the others in a game');
 
     const comparable = ([title, { weapon, name, photo, ...values }]) => [title, values]; // the relay picks the sabotage at random
     assert.deepEqual(game.heard.map(([, ...message]) => comparable(message)), own.slice(2).map(([, , ...message]) => comparable(message)));

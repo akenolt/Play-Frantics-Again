@@ -36,7 +36,8 @@ function* screensIn(language) {
   yield ['elsewhere', [], showElsewhere(texts)];
   yield show({ name: 'connecting', trouble: null }, { portrait: PORTRAIT });
   for (const [screen] of SCREENS) yield show(screen);
-  for (const hits of [1, 2, 3]) yield show({ name: 'box' }, { hits });
+  for (const shakes of [1, 2, 3]) yield show({ name: 'box' }, { shakes });
+  for (const name of ['box', 'look']) yield show({ name }, { canShake: true });
   for (const local of [{ isStill: true, isSteady: true }, { needsStick: true }]) yield show({ name: 'calibrate', tilt: 'all' }, local);
   for (const item of [0, 1]) yield show({ name: 'give', runners: RUNNERS, me: 'b' }, { item });
   for (const game of GAMES) {

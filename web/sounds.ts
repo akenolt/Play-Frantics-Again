@@ -89,6 +89,15 @@ export const SOUNDS = {
     },
   },
 
+  /** The player shakes the phone, and something tumbles around in the box. */
+  rattle: {
+    length: 0.35, repeats: false, peak: 0.6,
+    make(random) {
+      const knocks = Array.from({ length: 5 }, (_, i) => ({ at: 0.05 * (i + random()), loudness: 1 - 0.15 * i, tone: 400 + 600 * random(), cardboard: filter() }));
+      return (t) => knocks.reduce((sum, { at, loudness, tone, cardboard }) => sum + loudness * cardboard(fade(t - at, 0.012) * (random() - 0.5), tone, 2), 0);
+    },
+  },
+
   /** The camera takes a photo. */
   shutter: {
     length: 0.25, repeats: false, peak: 0.6,

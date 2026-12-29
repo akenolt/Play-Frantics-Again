@@ -42,6 +42,8 @@ export interface Own {
   readonly name: string;
   /** The player has confirmed the animal. */
   readonly confirmed: boolean;
+  /** The player likes how the character looks. */
+  readonly keepsLook: boolean;
   /** The sabotage that the player can use now. */
   readonly weapon: number | null;
   /** The player has answered the fox's call. */
@@ -99,7 +101,10 @@ export function screenOf(session: Session, own: Own): Screen {
 function avatarScreen(session: Session, own: Own): Screen {
   const { takenAnimals, isDone, joined, noShaking } = session.state('Cust');
   const screen = session.screen('Cust');
-  if (screen === 'ALL_DONE') return { name: 'start', players: playersOf(session, joined, own) };
+  const allDone = screen === 'ALL_DONE';
+  // For the console, a character is finished as soon as it's out of the box, and after the last one, it goes on at once. The phone doesn't.
+  if ((isDone || allDone) && !own.keepsLook && !noShaking) return { name: 'look' };
+  if (allDone) return { name: 'start', players: playersOf(session, joined, own) };
   if (noShaking) return { name: 'watch', game: null, missing: false }; // the game has started
   if (screen !== 'MAKE_CHARACTER') return { name: 'connecting', trouble: null }; // about to come
   if (isDone) return { name: 'waiting' };

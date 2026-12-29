@@ -187,7 +187,11 @@ class TestPhone {
     const { screen } = this.view;
     if (screen.name === 'animal') this.send({ type: 'confirm' });
     else if (screen.name === 'box') this.send({ type: 'shake' });
-    else if (screen.name === 'start') this.send({ type: 'start' });
+    else if (screen.name === 'look') this.send({ type: 'keep' });
+    else if (screen.name === 'start') {
+      const isChoosing = (phone) => phone.online && phone.view?.screen.name === 'look';
+      if (!this.#party.phones.some(isChoosing)) this.send({ type: 'start' }); // they're polite
+    }
     else if (['ready', 'skip', 'call', 'mission'].includes(screen.name)) this.send({ type: 'ready' });
     else if (screen.name === 'sabotage') this.send({ type: 'sabotage', victim: screen.runners[0].id });
     else if (screen.name === 'give') for (const sure of [false, true]) this.send({ type: 'give', to: screen.runners[0].id, sure });

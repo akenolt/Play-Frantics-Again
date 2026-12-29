@@ -15,6 +15,7 @@ import { showCamera, showElsewhere, showHeader, showJoin, showOutdated, showScre
 import { openSocket } from './socket.ts';
 import { soundOf } from './sounds.ts';
 import { Speaker } from './speaker.ts';
+import { edit, undoesWhenShaken } from './typing.ts';
 
 /** A new screen ignores taps for a moment, because they were still meant for the old one. */
 const TOO_EARLY = 400; // milliseconds
@@ -24,8 +25,9 @@ const PATIENCE = 1500; // milliseconds
 const ATTENTIVE = 3000; // milliseconds
 /** After this time, it also says what the browser is doing, for whoever has to find out why. */
 const DETAILS = 6000; // milliseconds
-const HITS = 3;
-/** If the console has missed a hit, the box comes back after this time. */
+/** So many shakes open the box. */
+const SHAKES = 3;
+/** If the console has missed one of them, the box comes back after this time. */
 const BOX_AGAIN = 5000; // milliseconds
 /** What the browser stores the seat under. Other pages may come from the same web server, and they share its memory. */
 const MEMORY = 'frantics';
@@ -87,8 +89,8 @@ let joining = false;
 let isNew = false;
 let problem: Problem | null = null;
 let leaving = false;
-/** Which screen is up and since when, and what the player has done on it: hits on the box, a choice, and coins for it. */
-let shown: { name: string; at: number; hits: number; item: number | null; coins: number } = { name: '', at: 0, hits: 0, item: null, coins: 0 };
+/** Which screen is up and since when, and what the player has done on it: shakes, a choice, and coins for it. */
+let shown: { name: string; at: number; shakes: number; item: number | null; coins: number } = { name: '', at: 0, shakes: 0, item: null, coins: 0 };
 let lostAt: number | null = null;
 let touchedAt = -Infinity;
 
@@ -123,6 +125,10 @@ const controls = new Controls({
     link.send(message);
     if (message.type === 'launch' && message.shoot) speaker.play('twang');
   },
+  onShake() {
+    send({ type: 'shake' }, main.querySelector<HTMLElement>('.box'));
+    render();
+  },
   onChange: render,
 });
 const camera = new Camera({
@@ -138,7 +144,7 @@ function render(): void {
   const name = obstacle || (camera.isOpen ? 'camera' : !seat.playing ? 'join' : elsewhere ? 'elsewhere' : view?.screen.name ?? 'connecting');
   const fresh = name !== shown.name;
   if (fresh) {
-    shown = { name, at: performance.now(), hits: 0, item: null, coins: 0 };
+    shown = { name, at: performance.now(), shakes: 0, item: null, coins: 0 };
     main.replaceChildren(); // nothing of the old screen should get a tap
     document.body.dataset.screen = name;
     leaving = false;
@@ -150,8 +156,9 @@ function render(): void {
   else if (!seat.playing) patch(main, [languageSwitch(language), ...showJoin(character.name, portrait(), !camera.isMissing, problem, texts)]);
   else if (elsewhere) patch(main, showElsewhere(texts));
   else {
-    const { needsStick, isStill, isSteady } = controls;
-    patch(main, showScreen(current, { ...shown, texts, since: (performance.now() - shown.at) / 1000, needsStick, isStill, isSteady, portrait: isNew ? portrait() : null, photos }));
+    const { canShake, needsStick, isStill, isSteady } = controls;
+    const since = (performance.now() - shown.at) / 1000;
+    patch(main, showScreen(current, { ...shown, texts, since, canShake, needsStick, isStill, isSteady, portrait: isNew ? portrait() : null, photos }));
   }
   camera.show(main.querySelector('video'));
   controls.show(name === view?.screen.name ? view : null, fresh);
@@ -210,14 +217,15 @@ function stopPlaying(): void {
   render();
 }
 
-/** Sends what a button says, and shows that it has been pressed. */
-function send(message: FromPhone, button: HTMLElement): void {
+/** Sends what a button says, and shows that it has been pressed. If the player shakes the phone, the button may be gone already. */
+function send(message: FromPhone, button: HTMLElement | null): void {
   link.send(message);
   if (message.type === 'shake') {
     const box = shown;
-    if (++box.hits === HITS) setTimeout(() => { box.hits = 0; render(); }, BOX_AGAIN);
-    button.animate([-12, 10, -6, 0].map((degrees) => ({ transform: `rotate(${degrees}deg)` })), { duration: 250 });
-  } else if (!button.ariaPressed) button.animate([{ opacity: 0.4 }, { opacity: 1 }], { duration: 1000 });
+    if (++box.shakes === SHAKES) setTimeout(() => { box.shakes = 0; render(); }, BOX_AGAIN);
+    speaker.play('rattle');
+    button?.animate([-12, 10, -6, 0].map((degrees) => ({ transform: `rotate(${degrees}deg)` })), { duration: 250 });
+  } else if (!button?.ariaPressed) button?.animate([{ opacity: 0.4 }, { opacity: 1 }], { duration: 1000 });
 }
 
 document.addEventListener('submit', (event) => {
@@ -269,6 +277,15 @@ document.addEventListener('input', ({ target }) => {
   shown.coins = Number(target.value);
   render();
 });
+
+if (undoesWhenShaken()) {
+  document.addEventListener('beforeinput', (event) => {
+    const { target } = event;
+    if (!(target instanceof HTMLInputElement) || target.id !== 'name' || !event.cancelable || event.isComposing || !edit(target, event)) return;
+    event.preventDefault();
+    character.name = target.value;
+  });
+}
 
 document.addEventListener('change', ({ target }) => {
   if (!(target instanceof HTMLInputElement) || target.id !== 'file' || !target.files?.[0]) return;

@@ -29,7 +29,7 @@ Phone browsers only let pages with HTTPS use the sensors and the camera. A page 
 
 | Without HTTPS | iPhone, any browser | Android, Chrome and most others | Android, Firefox |
 |---|---|---|---|
-| Tilt, which 10 of the 16 minigames use | [No][safari-tilt] | [No][chrome-tilt] | [Yes][firefox-tilt] |
+| Shake the phone at the beginning, and tilt it in 10 of the 16 minigames | [No][safari-tilt] | [No][chrome-tilt] | [Yes][firefox-tilt] |
 | The camera inside the page | [No][camera] | [No][camera] | [No][camera] |
 | Keep the screen on | [No][safari-lock] | [No][chrome-lock] | [No][firefox-lock] |
 | Swipes, sound, connection | Yes | Yes | Yes |
@@ -38,7 +38,7 @@ For Safari, all rows but the one about the camera are **confirmed**. The rest is
 
 For HTTPS on the laptop, each guest's phone would have to accept a certificate from it. That takes a domain, or several steps on every phone. So the page comes from a website that has HTTPS already, by default from GitHub Pages. That's just a place for two files. No program of ours runs there, and [any other web server](hosting.md) will do too.
 
-For a place without internet, there's `--offline`. Then the relay offers the page itself. Players drag the animal on the screen instead of tilting the phone, and take the photo with their camera app. This connection isn't encrypted, and everybody in the network can join.
+For a place without internet, there's `--offline`. Then the relay offers the page itself. Players tap on the box instead of shaking the phone, drag the animal on the screen instead of tilting it, and take the photo with their camera app. This connection isn't encrypted, and everybody in the network can join.
 
 ## How a phone finds the laptop
 

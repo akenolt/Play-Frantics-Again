@@ -33,10 +33,10 @@ export interface SeatOptions {
 export type Action = Exclude<FromPhone, { type: 'join' | 'back' | 'leave' | 'pong' }>;
 
 /**
- * How far a player has come. After `joining`, they choose an `animal`, hit the `box`, and are `ready` until somebody starts the game. Then
- * all of them are `in` it. The last three are the trouble with the console.
+ * How far a player has come. After `joining`, they choose an `animal`, open the `box`, choose a `look`, and are `ready` until somebody
+ * starts the game. Then all of them are `in` it. The last three are the trouble with the console.
  */
-export type Progress = 'joining' | 'animal' | 'box' | 'ready' | 'in' | 'no answer' | 'lost' | 'no room';
+export type Progress = 'joining' | 'animal' | 'box' | 'look' | 'ready' | 'in' | 'no answer' | 'lost' | 'no room';
 
 /** The app's unit for swipes: the width of the screen counts as this much. */
 const SCREEN_WIDTH = 1125;
@@ -52,6 +52,8 @@ const PHOTO = 1000;
 const FIRST_SHAKE = 1000;
 /** The app sends at most four shakes per second. */
 const NEXT_SHAKE = 250;
+/** So many shakes can wait for their turn. The box needs three. After that, the look shouldn't go on changing when the player has stopped. */
+const mostShakes = ({ name }: Screen): number => (name === 'box' ? 3 : name === 'look' ? 1 : 0);
 /** What only counts once on a screen, so that a double tap does no harm. If the console doesn't react, the player can try again after a while. */
 const ONCE: readonly Action['type'][] = ['start', 'ready', 'sabotage', 'launch', 'bid', 'give', 'trap'];
 const TRY_AGAIN = 2000;
@@ -62,6 +64,7 @@ const TILT_LOST = 500;
 
 interface CurrentScreen { readonly screen: string | null; readonly weapon: number | null; readonly over: number; readonly answered: boolean }
 const NO_SCREEN: CurrentScreen = { screen: null, weapon: null, over: Infinity, answered: false };
+const NEW_AVATAR = { photoDue: Infinity, photoTaken: false, confirmed: false, shakes: 0, nextShake: Infinity, keepsLook: false };
 
 /** Aiming, or pointing at somebody, doesn't decide anything yet. */
 function decides(action: Action): boolean {
@@ -83,7 +86,7 @@ export class Seat {
   #refusedSetups = 0;
   #trouble: Extract<Screen, { name: 'connecting' }>['trouble'] = null;
   /** What the player has done on the avatar screen since it was loaded. */
-  #avatar = { load: 0, photoDue: Infinity, photoTaken: false, confirmed: false, shakes: 0, nextShake: Infinity };
+  #avatar = { load: 0, ...NEW_AVATAR };
   /** When the player can repeat one of the actions that count once. */
   #again = -Infinity;
   /** The console's current screen, which sabotage the player can use there, when its countdown is over, and if the player has answered the call. */
@@ -149,8 +152,12 @@ export class Seat {
         Object.assign(this.#avatar, { confirmed: true, nextShake: now + FIRST_SHAKE });
         return send('PhotoAndName', { photo: this.#options.photo, name: this.name });
       case 'shake':
-        if (screen.name !== 'box') return false;
-        this.#avatar.shakes = Math.min(3, this.#avatar.shakes + 1);
+        if (mostShakes(screen) === 0) return false;
+        this.#avatar.shakes++;
+        return true;
+      case 'keep':
+        if (screen.name !== 'look') return false;
+        this.#avatar.keepsLook = true;
         return true;
       case 'start': return screen.name === 'start' && send('StartGame');
       case 'ready':
@@ -199,13 +206,14 @@ export class Seat {
 
   get screen(): Screen {
     if (this.#line?.connection.state !== 'connected' || this.#line.session.levels.length === 0) return { name: 'connecting', trouble: this.#trouble };
-    return screenOf(this.#line.session, { name: this.name, confirmed: this.#avatar.confirmed, weapon: this.#current.weapon, answered: this.#current.answered });
+    const [{ confirmed, keepsLook }, { weapon, answered }] = [this.#avatar, this.#current];
+    return screenOf(this.#line.session, { name: this.name, confirmed, keepsLook, weapon, answered });
   }
 
   get progress(): Progress {
     const { screen } = this;
     if (screen.name === 'connecting') return screen.trouble ?? 'joining';
-    if (screen.name === 'animal' || screen.name === 'box') return screen.name;
+    if (screen.name === 'animal' || screen.name === 'box' || screen.name === 'look') return screen.name;
     if (screen.name === 'waiting') return currentLevel(this.#line!.session) === 'Cust' ? 'ready' : 'in'; // also comes after a bid
     return screen.name === 'start' ? 'ready' : 'in';
   }
@@ -314,18 +322,18 @@ export class Seat {
   #makeAvatar(session: Session, now: number): void {
     if (currentLevel(session) !== 'Cust') return;
     const avatar = this.#avatar;
-    if (avatar.load !== session.loads) Object.assign(avatar, { load: session.loads, photoDue: Infinity, photoTaken: false, confirmed: false, shakes: 0, nextShake: Infinity });
+    if (avatar.load !== session.loads) Object.assign(avatar, NEW_AVATAR, { load: session.loads });
+    avatar.shakes = Math.min(avatar.shakes, mostShakes(this.screen));
+    if (avatar.shakes > 0 && now >= avatar.nextShake) {
+      avatar.shakes--;
+      avatar.nextShake = now + NEXT_SHAKE;
+      session.send('Cust', 'Shake', {}, now);
+    }
     if (session.screen('Cust') !== 'MAKE_CHARACTER') return;
     if (avatar.photoDue === Infinity) avatar.photoDue = now + PHOTO;
     if (!avatar.photoTaken && now >= avatar.photoDue) {
       avatar.photoTaken = true;
       session.send('Cust', 'PhotoReady', {}, now);
-    }
-    if (this.screen.name !== 'box') avatar.shakes = 0;
-    if (avatar.shakes > 0 && now >= avatar.nextShake) {
-      avatar.shakes--;
-      avatar.nextShake = now + NEXT_SHAKE;
-      session.send('Cust', 'Shake', {}, now);
     }
   }
 

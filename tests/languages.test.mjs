@@ -49,7 +49,7 @@ function* everything(texts) {
   const words = function* (pieces) {
     for (const piece of all(pieces)) yield* typeof piece === 'string' ? [piece] : ['alt', 'aria-label'].flatMap((name) => piece.attributes[name] || []);
   };
-  const hold = (chosen) => ({ ...LOCAL, texts, item: chosen, coins: chosen ?? 0, hits: chosen ?? 0, portrait: 'data:,me' });
+  const hold = (chosen) => ({ ...LOCAL, texts, item: chosen, coins: chosen ?? 0, shakes: chosen ?? 0, portrait: 'data:,me' });
   const more = GAMES.flatMap((game) => [
     { name: 'ready', game }, { name: 'watch', game, missing: false }, { name: 'play', game, button: 'free' }, { name: 'mission', task: 'special', game, target: null },
   ]);

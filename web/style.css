@@ -150,7 +150,7 @@ video.portrait { transform: scaleX(-1); } /* like a mirror */
 .animal.taken { opacity: 0.25; filter: grayscale(1); }
 .box { font-size: min(190px, 34vh); line-height: 1.1; }
 
-/* Away from the middle, where the box was: a late tap on it shouldn't start the game */
+/* Away from the middle, where "I like it" was: a second tap on it shouldn't start the game */
 [data-screen='start'] .main { margin-top: auto; }
 [data-screen='start'] h1 { margin-top: auto; }
 

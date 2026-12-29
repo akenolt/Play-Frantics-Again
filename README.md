@@ -70,7 +70,7 @@ To stop, press Ctrl+C in the terminal.
 | The terminal says that the game doesn't answer | Is Frantics open, and not just the console's menu? Is the address right? Is the computer in the same network? |
 | The phone can't reach the laptop | Is it in the same Wi-Fi, and not in one for guests? Does the computer's firewall let Node.js accept connections? On a Mac, use Apple's own Terminal, because other terminals first need the [permission for the local network](https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy). |
 | The phone opens the page, but it doesn't fit the relay | Reload the page while the phone has internet. If that doesn't help, get the newest version of this project. |
-| Tilting does nothing | Safari asks once if the page may use the motion sensors. If somebody has refused, they can drag the animal on the screen instead. To be asked again, close Safari completely and scan the code once more. |
+| Shaking and tilting do nothing | Safari asks once if the page may use the motion sensors. If somebody has refused, they can tap on the box and drag the animal on the screen instead. To be asked again, close Safari completely and scan the code once more. |
 
 ## Record an evening
 

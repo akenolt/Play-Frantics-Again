@@ -48,7 +48,7 @@ test('the room sees how each player is doing, but nothing of what their phones s
   assert.deepEqual(states(), { Ben: 'no answer' });
 });
 
-test('a player is ready after choosing an animal and hitting the box, but only in the game when somebody has started it', () => {
+test('a player is ready after choosing an animal, opening the box and choosing a look, but only in the game when somebody has started it', () => {
   const party = new Party();
   const join = (name) => {
     const phone = Object.assign(party.phone(name), { busy: false });
@@ -61,20 +61,23 @@ test('a player is ready after choosing an animal and hitting the box, but only i
     return party.room.guests.map(({ animal, state }) => `${animal}: ${state}`).join(', ');
   };
   const choose = (animal) => ({ type: 'animal', animal });
-  const [confirm, shake, start] = ['confirm', 'shake', 'start'].map((type) => ({ type }));
+  const [confirm, shake, keep, start] = ['confirm', 'shake', 'keep', 'start'].map((type) => ({ type }));
 
   const anna = join('Anna');
   assert.equal(after(anna, choose(2)), 'Elk: animal');
   assert.equal(after(anna, choose(4)), 'Cow: animal', 'everybody can watch the choice');
   assert.equal(after(anna, confirm), 'Cow: box');
   assert.equal(after(anna, shake, shake), 'Cow: box');
-  assert.equal(after(anna, shake), 'Cow: ready');
+  assert.equal(after(anna, shake), 'Cow: look');
+  assert.equal(after(anna, shake, shake), 'Cow: look', 'for as long as it takes');
+  assert.equal(after(anna, keep), 'Cow: ready');
   assert.equal(anna.view.screen.name, 'start');
 
   const ben = join('Ben');
   assert.equal(after(ben, choose(11)), 'Cow: ready, Rhino: animal', 'Anna can only wait');
   assert.equal(anna.view.screen.name, 'waiting');
-  assert.equal(after(ben, confirm, shake, shake, shake), 'Cow: ready, Rhino: ready');
+  assert.equal(after(ben, confirm, shake, shake, shake), 'Cow: ready, Rhino: look');
+  assert.equal(after(ben, keep), 'Cow: ready, Rhino: ready');
   party.run(60);
   assert.equal(after(ben), 'Cow: ready, Rhino: ready', 'nobody has tapped the button yet');
   assert.equal(after(ben, start), 'Cow: in, Rhino: in', 'one tap starts the game for everybody');

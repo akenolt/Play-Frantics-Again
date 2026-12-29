@@ -13,7 +13,7 @@ test('one phone plays a whole game', () => {
   const party = new Party();
   const anna = party.phone('Anna');
   party.runUntil(() => isOver(anna));
-  assert.deepEqual(anna.screens, ['connecting', 'animal', 'box', 'start', 'watch', 'ready', 'watch', 'swipe', 'watch', 'swipe', 'watch', 'swipe', 'watch', 'result']);
+  assert.deepEqual(anna.screens, ['connecting', 'animal', 'box', 'look', 'start', 'watch', 'ready', 'watch', 'swipe', 'watch', 'swipe', 'watch', 'swipe', 'watch', 'result']);
   assert.equal(anna.view.screen.won, true);
   assert.ok(anna.view.coins > 30);
   const [seat] = party.console.seats.values();
@@ -607,27 +607,119 @@ test('animals: picks another one, but not one that is taken', () => {
   assert.deepEqual([anna, ben].map(states), ['ffffffmftfff', 'fffffftfmfff'], 'the croc belongs to Anna');
 });
 
+/** Joins with somebody who only does what the test says, and goes on until they can choose an animal. */
+function patientPhone(party, name) {
+  const phone = party.phone(name);
+  phone.busy = false;
+  party.runUntil(() => phone.view?.screen.name === 'animal');
+  return phone;
+}
+
+/** Takes the animal, and gets it out of the box. */
+function unpack(party, phone) {
+  for (const type of ['confirm', 'shake', 'shake', 'shake']) phone.send({ type });
+  party.runUntil(() => phone.view.screen.name === 'look');
+}
+
 test('the character waits for the others, and quick taps still count as three shakes', () => {
   const party = new Party();
-  const anna = party.phone('Anna');
-  anna.busy = false;
-  party.runUntil(() => anna.view?.animal);
-  const ben = party.phone('Ben');
-  ben.busy = false;
-  party.runUntil(() => [anna, ben].every((phone) => phone.view?.screen.name === 'animal'));
+  const [anna, ben] = [patientPhone(party, 'Anna'), patientPhone(party, 'Ben')];
   anna.send({ type: 'shake' });
   anna.send({ type: 'confirm' });
   party.run(0.1);
   for (let i = 0; i < 10; i++) anna.send({ type: 'shake' });
   party.run(3);
-  assert.equal(anna.view.screen.name, 'waiting');
-  assert.equal(party.console.log.filter((entry) => entry.name === 'Shake').length, 3);
-  const times = party.console.log.filter((entry) => ['PhotoAndName', 'Shake'].includes(entry.name)).map((entry) => entry.now);
+  assert.equal(anna.view.screen.name, 'look');
+  assert.equal(heard(party, 'Shake').length, 3);
+  const times = heard(party, 'PhotoAndName', 'Shake').map((entry) => entry.now);
   assert.ok(times[1] - times[0] >= 1000 && times[2] - times[1] >= 250 && times[3] - times[2] >= 250);
+  anna.send({ type: 'keep' });
+  party.run(0.1);
+  assert.equal(anna.view.screen.name, 'waiting');
   ben.busy = true;
   party.runUntil(() => ben.view.screen.name === 'start');
   assert.equal(anna.view.screen.name, 'start');
   assert.deepEqual(anna.view.screen.players.map((player) => [player.name, player.animal]), [['Anna', 'Swine'], ['Ben', 'Horse']]);
+});
+
+test('after the box, each shake changes the look until the player likes it, also if everybody else is ready', () => {
+  const party = new Party();
+  const anna = patientPhone(party, 'Anna');
+  const shakes = (...pauses) => {
+    const { length } = heard(party, 'Shake');
+    for (const pause of pauses) {
+      anna.send({ type: 'shake' });
+      party.run(pause);
+    }
+    return heard(party, 'Shake').length - length;
+  };
+  anna.send({ type: 'confirm' });
+  party.run(1.5);
+  anna.send({ type: 'keep' }); // nobody has seen it yet
+  assert.deepEqual([shakes(0.4, 0.4, 0.4), anna.view.screen.name], [3, 'look']);
+  assert.equal([...party.console.seats.values()][0].state.screen, 23, 'the console would already start the game');
+  assert.equal(shakes(0.4, 0.3, 0.27, 1), 4, 'as fast as in the official app');
+  assert.equal(shakes(...Array(12).fill(0.05), 1), 4, 'faster ones do not pile up');
+
+  anna.vanish();
+  anna.connect();
+  party.run(0.1);
+  assert.equal(anna.view.screen.name, 'look', 'also after a reload');
+  assert.equal(shakes(0.05), 1);
+  assert.equal(shakes(0.05), 0, 'this one has to wait');
+  anna.send({ type: 'keep' });
+  assert.equal(shakes(0.4, 0.4), 0, 'and too long, because the player likes the look');
+  assert.equal(anna.view.screen.name, 'start');
+  anna.vanish();
+  anna.connect();
+  party.run(0.1);
+  assert.equal(anna.view.screen.name, 'start');
+});
+
+test('somebody new at the last moment does not make the others choose again', () => {
+  const party = new Party();
+  const screens = () => party.phones.map((phone) => phone.view.screen.name);
+  const anna = patientPhone(party, 'Anna');
+  unpack(party, anna);
+  anna.send({ type: 'keep' });
+  const ben = patientPhone(party, 'Ben');
+  assert.deepEqual(screens(), ['waiting', 'animal']);
+  unpack(party, ben);
+  party.run(0.1);
+  assert.deepEqual(screens(), ['start', 'look'], 'Anna could already start the game, as in the official app');
+  const cleo = patientPhone(party, 'Cleo');
+  assert.deepEqual(screens(), ['waiting', 'look', 'animal']);
+  ben.send({ type: 'keep' });
+  unpack(party, cleo);
+  party.run(0.1);
+  assert.deepEqual(screens(), ['start', 'start', 'look']);
+  anna.send({ type: 'start' });
+  party.run(1);
+  assert.deepEqual(screens(), ['watch', 'watch', 'watch'], 'then, it is too late for Cleo');
+});
+
+test('the console can say that shaking is over', () => {
+  const party = new Party();
+  const [anna] = ['Anna', 'Ben'].map((name) => patientPhone(party, name));
+  unpack(party, anna);
+  party.console.change([party.console.seats.get(idOf(anna))], { noShaking: true });
+  party.run(0.1);
+  assert.equal(anna.view.screen.name, 'watch');
+});
+
+test('whoever has to join the console again also chooses the look again', () => {
+  const party = new Party();
+  const anna = patientPhone(party, 'Anna');
+  unpack(party, anna);
+  anna.send({ type: 'keep' });
+  party.runUntil(() => anna.view.screen.name === 'start');
+  party.plugged = false;
+  party.runUntil(() => anna.view.screen.name === 'connecting');
+  party.plugged = true;
+  party.runUntil(() => anna.view.screen.name === 'animal');
+  unpack(party, anna);
+  party.run(5);
+  assert.equal(anna.view.screen.name, 'look');
 });
 
 test('says what is wrong with the console, and gets in as soon as it works', () => {
@@ -705,7 +797,7 @@ test('inputs that do not fit the screen are ignored', () => {
   anna.busy = false;
   party.runUntil(() => anna.view?.screen.name === 'animal');
   const { length } = party.console.log;
-  for (const message of [{ type: 'ready' }, { type: 'start' }, { type: 'shake' }, { type: 'swipe', x: 1, y: 0, at: 0 }, { type: 'sabotage', victim: idOf(anna) }, { type: 'steady' },
+  for (const message of [{ type: 'ready' }, { type: 'start' }, { type: 'shake' }, { type: 'keep' }, { type: 'swipe', x: 1, y: 0, at: 0 }, { type: 'sabotage', victim: idOf(anna) }, { type: 'steady' },
     { type: 'tilt', x: 1, y: 0, upsideDown: false }, { type: 'button', down: true, at: 0 }, { type: 'launch', x: 0, y: 1, shoot: true, at: 0 }, { type: 'bid', coins: 0, item: 0 }]) anna.send(message);
   party.run(2);
   assert.equal(party.console.log.length, length);

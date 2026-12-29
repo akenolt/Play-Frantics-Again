@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import { Controls } from '../web/controls.ts';
 import { Handle } from '../web/handle.ts';
 import { lean } from '../web/tilt.ts';
+import { SCREENS } from './screens.mjs';
 
 const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 0.01, `${actual} instead of ${expected}`);
 
@@ -54,21 +55,24 @@ function browser(t, { asks, refuses = false } = {}) {
   t.mock.timers.enable({ apis: ['setInterval'] });
   const listeners = {};
   const addEventListener = (name, listener) => { (listeners[name] ??= []).push(listener); };
-  const DeviceOrientationEvent = {};
-  let asked = 0;
+  const events = { DeviceOrientationEvent: {}, DeviceMotionEvent: {} };
+  const asked = [];
   if (asks) {
-    DeviceOrientationEvent.requestPermission = async () => {
-      asked++;
-      if (!asks.duringTap) throw new Error('the browser wants a tap');
-      return refuses ? 'denied' : 'granted';
-    };
+    for (const [name, event] of Object.entries(events)) {
+      event.requestPermission = async () => {
+        asked.push(name);
+        if (!asks.duringTap) throw new Error('the browser wants a tap');
+        return refuses ? 'denied' : 'granted';
+      };
+    }
   }
   Object.assign(globalThis, {
-    document: { addEventListener, body: { toggleAttribute() {} }, querySelector: () => null }, addEventListener, DeviceOrientationEvent, innerWidth: 400, innerHeight: 800, screen: { orientation: { angle: 0 } },
+    document: { addEventListener, body: { toggleAttribute() {} }, querySelector: () => null }, addEventListener, ...events, innerWidth: 400, innerHeight: 800, screen: { orientation: { angle: 0 } },
   });
   const sent = [];
   let changes = 0;
-  const controls = new Controls({ send: (message) => sent.push(message), onChange: () => { changes++; } });
+  let shakes = 0;
+  const controls = new Controls({ send: (message) => sent.push(message), onShake: () => { shakes++; }, onChange: () => { changes++; } });
   const happen = (name, event = {}) => { for (const listener of listeners[name] ?? []) listener({ target: { closest: () => event.stick ?? null }, timeStamp: 7, ...event }); };
   return {
     controls,
@@ -78,7 +82,9 @@ function browser(t, { asks, refuses = false } = {}) {
     /** What the controls have sent since the last time. */
     sent: () => sent.splice(0).map(({ at, ...message }) => message),
     get changes() { return changes; },
-    get asked() { return asked; },
+    get shakes() { return shakes; },
+    /** What the page has asked the player for since the last time. */
+    asked: () => asked.splice(0),
   };
 }
 const finger = (pointerId, clientX = 0, clientY = 0, more = {}) => ({ pointerId, x: clientX, y: clientY, ...more });
@@ -244,30 +250,82 @@ test('the calibration takes 1.7 seconds without a break', (t) => {
   assert.deepEqual(page.sent(), []);
 });
 
-test('iPhones ask the player if the page may know the tilt, and only during a tap', async (t) => {
+const G = 9.81; // m/s², how strong gravity is
+/** What the browser says at this moment about how the phone is moved, with and without gravity. */
+const moved = (timeStamp, withGravity, without = null) => ['devicemotion', { timeStamp, accelerationIncludingGravity: withGravity, acceleration: without }];
+
+test('a shake is twice as strong as gravity, and only four of them count per second', (t) => {
+  const page = browser(t);
+  page.controls.start();
+  page.show({ name: 'box' });
+  const nothing = { x: null, y: null, z: null };
+  page.happen(...moved(0, nothing, nothing));
+  assert.deepEqual([page.controls.canShake, page.changes], [false, 0], 'a computer');
+  for (const time of [10, 20]) page.happen(...moved(time, { x: 0, y: 0, z: -G }, { x: 0, y: 0, z: 0 }));
+  assert.deepEqual([page.controls.canShake, page.changes, page.shakes], [true, 1, 0], 'now, the page looks different');
+  const count = (...event) => {
+    const { shakes } = page;
+    page.happen(...moved(...event));
+    return page.shakes - shakes;
+  };
+  assert.deepEqual([1.9, 2.1].map((force, i) => count(1000 + i, { x: 0, y: force * G, z: 0 })), [0, 1]);
+  assert.equal(count(2000, { x: 1.3 * G, y: -1.3 * G, z: 1.3 * G }), 1, 'all directions together');
+  assert.equal(count(3000, { x: 0, y: 0, z: G }, { x: 0, y: 0, z: 2.1 * G }), 1, 'gravity must not weaken it');
+  assert.equal(count(4000, null, { x: 2.1 * G, y: 0, z: 0 }), 1);
+  assert.deepEqual([4100, 4249, 4250, 4499, 4501].map((time) => count(time, { x: 3 * G, y: 0, z: 0 })), [0, 0, 1, 0, 1]);
+});
+
+test('only the box and the new character care about shakes, and not while the game is paused', (t) => {
+  const page = browser(t);
+  page.controls.start();
+  let time = 0;
+  const shake = () => page.happen(...moved(time += 1000, { x: 0, y: 3 * G, z: 0 }));
+  const wanted = SCREENS.map(([screen]) => screen).filter((screen) => {
+    const { shakes } = page;
+    page.show(screen);
+    shake();
+    return page.shakes > shakes;
+  });
+  assert.deepEqual(wanted.map(({ name }) => name), ['box', 'look']);
+  const { shakes } = page;
+  page.controls.show({ screen: { name: 'box' }, tilt: null, paused: true }, true);
+  shake();
+  page.controls.show(null, true);
+  shake();
+  assert.equal(page.shakes, shakes);
+  assert.deepEqual(page.sent(), [], 'the page does that');
+});
+
+test('iPhones ask the player if the page may know how they are held and moved, and only during a tap', async (t) => {
   const soon = () => new Promise(setImmediate);
   const asks = { duringTap: false };
   const page = browser(t, { asks });
+  const both = ['DeviceOrientationEvent', 'DeviceMotionEvent'];
+  const moves = () => {
+    for (const gamma of [0, 1]) page.happen('deviceorientation', { beta: 40, gamma });
+    for (const time of [0, 1]) page.happen(...moved(time, { x: 0, y: 0, z: -G }));
+  };
   page.happen('click');
-  assert.equal(page.asked, 0, 'nobody plays yet');
+  assert.deepEqual(page.asked(), [], 'nobody plays yet');
   page.controls.start(); // after a reload, without a tap
   await soon();
-  page.happen('deviceorientation', { beta: 40, gamma: 0 });
-  assert.equal(page.controls.needsStick, true);
+  moves();
+  assert.deepEqual([page.controls.needsStick, page.controls.canShake, page.asked()], [true, false, both]);
   asks.duringTap = true;
   page.happen('touchend');
   page.happen('click');
   await soon();
-  for (const gamma of [0, 1]) page.happen('deviceorientation', { beta: 40, gamma });
-  assert.deepEqual([page.controls.needsStick, page.asked, page.changes], [false, 2, 1], 'now, the page looks different');
+  moves();
+  assert.deepEqual([page.controls.needsStick, page.controls.canShake, page.asked(), page.changes], [false, true, both, 2], 'now, the page looks different');
   page.happen('click');
-  assert.equal(page.asked, 2, 'once is enough');
+  assert.deepEqual(page.asked(), [], 'once is enough');
 });
 
 test('if the player refuses, the page does not ask again', async (t) => {
   const page = browser(t, { asks: { duringTap: true }, refuses: true });
   page.controls.start();
   await new Promise(setImmediate);
+  page.asked();
   page.happen('click');
-  assert.deepEqual([page.controls.needsStick, page.asked], [true, 1]);
+  assert.deepEqual([page.controls.needsStick, page.controls.canShake, page.asked()], [true, false, []]);
 });

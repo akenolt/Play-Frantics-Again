@@ -1,4 +1,4 @@
-// Finds out how the player tilts the phone. With these numbers, it feels as in the official app, see "Tilt" in docs/protocol.md.
+// Turns the phone's position into how the player steers. With these numbers, it feels as in the official app, see "Tilt" in docs/protocol.md.
 
 import type { Tilt } from '../relay/messages.ts';
 
@@ -27,47 +27,4 @@ export function lean({ beta, gamma }: { readonly beta: number; readonly gamma: n
   const share = Math.min(1, Math.max(0, (Math.hypot(x, y) - NOTHING) / (EVERYTHING - NOTHING)));
   const factor = share * share * (3 - 2 * share);
   return { x: x * factor, y: y * factor, upsideDown: limit(up * Math.sin(NEUTRAL) + out * Math.cos(NEUTRAL)) > UPSIDE_DOWN };
-}
-
-/** Not all browsers have this. iPhones ask the player, and only during a tap. */
-type AsksFirst = { readonly requestPermission?: () => Promise<string> };
-
-export class TiltSensor {
-  readonly #onChange: (isFirst: boolean) => void;
-  #wanted = false;
-  /** True while the player is being asked, and after the answer. */
-  #asked = false;
-  /** What the browser has said last. It says nothing on a page without HTTPS, or if the player has refused. */
-  angles: { readonly beta: number; readonly gamma: number } | null = null;
-
-  /** `onChange` comes whenever the browser says something new, and also tells if that's the first time. */
-  constructor(onChange: (isFirst: boolean) => void) {
-    this.#onChange = onChange;
-    // After a reload, the first tap may have to start it again.
-    for (const tap of ['click', 'touchend']) document.addEventListener(tap, () => this.#ask());
-  }
-
-  /** Call this during a tap. */
-  start(): void {
-    this.#wanted = true;
-    this.#ask();
-  }
-
-  #ask(): void {
-    if (!this.#wanted || this.#asked || typeof DeviceOrientationEvent === 'undefined') return;
-    this.#asked = true;
-    const { requestPermission } = DeviceOrientationEvent as AsksFirst;
-    if (!requestPermission) return this.#listen();
-    // If the player refuses, the browser stays silent. It only throws an error if it wants to be asked during a tap.
-    requestPermission.call(DeviceOrientationEvent).then(() => this.#listen(), () => { this.#asked = false; });
-  }
-
-  #listen(): void {
-    addEventListener('deviceorientation', ({ beta, gamma }) => {
-      if (beta === null || gamma === null) return; // a computer
-      const isFirst = this.angles === null;
-      this.angles = { beta, gamma };
-      this.#onChange(isFirst);
-    });
-  }
 }

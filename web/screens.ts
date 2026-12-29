@@ -28,11 +28,13 @@ export interface Local {
   readonly texts: Texts;
   /** Seconds since this screen came up. */
   readonly since: number;
-  /** How often the player has hit the box. */
-  readonly hits: number;
+  /** How often the player has shaken the phone, or tapped instead. */
+  readonly shakes: number;
   /** What the player has chosen, by its place in the list or on the map. In an auction, the player also says for how much. */
   readonly item: number | null;
   readonly coins: number;
+  /** The page notices when the phone is shaken. */
+  readonly canShake: boolean;
   /** A finger has to steer, because the browser doesn't tell how the phone is tilted. */
   readonly needsStick: boolean;
   /** The player holds the phone right at the moment. */
@@ -87,11 +89,19 @@ const SCREENS: Screens = {
     button([texts.animal.playAs(animals.find(({ state }) => state === 'mine')?.name ?? null)], { type: 'confirm' }),
   ],
 
-  box: (_, { animal }, { hits, texts: { box, lookAtTv } }) => (hits < 3 ? [
+  // Whoever can't shake the phone taps on the box, and later on the animal.
+  box: (_, { animal }, { shakes, canShake, texts: { box, lookAtTv } }) => (shakes < 3 ? [
     title(box.title(animal)),
     button(['📦'], { type: 'shake' }, { class: 'box', 'aria-label': box.hit }),
-    text(box.left[hits]!),
+    text(canShake && shakes === 0 ? box.shake : box.left[shakes]!),
   ] : [picture(emoji(animal)), title(lookAtTv), text(box.hereItComes(animal))]),
+
+  look: (_, { animal }, { canShake, texts: { look, lookAtTv } }) => [
+    button([emoji(animal)], { type: 'shake' }, { class: 'box', 'aria-label': look.change }),
+    title(lookAtTv),
+    text(canShake ? look.shake(animal) : look.tap(animal)),
+    button([look.keep], { type: 'keep' }),
+  ],
 
   waiting: (_, { animal }, { texts: { waiting } }) => [picture(emoji(animal)), title(waiting.title), text(waiting.others)],
 
@@ -259,7 +269,7 @@ export function showJoin(name: string, portrait: string | null, hasCamera: boole
       piece('p', { class: 'small' }, !hasCamera ? join.noCamera : portrait ? join.thisIsYou : join.forTheTv),
       piece('input', { type: 'file', id: 'file', accept: 'image/*', capture: 'user', hidden: true }), // opens the phone's own camera app
       piece('label', { for: 'name' }, join.name),
-      piece('input', { id: 'name', maxlength: 16, value: name, autocomplete: 'off', autocapitalize: 'words', spellcheck: 'false', enterkeyhint: 'go' }),
+      piece('input', { id: 'name', maxlength: 16, value: name, autocomplete: 'off', autocorrect: 'off', autocapitalize: 'words', spellcheck: 'false', enterkeyhint: 'go' }),
       piece('p', { class: 'problem', role: 'alert' }, problem ? join.problems[problem] : ''),
       piece('button', { class: 'main' }, join.join)),
     piece('p', { class: 'small' }, disclaimer),
