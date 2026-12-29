@@ -10,7 +10,7 @@ You still need your own copy of the game and a PlayStation. A small program on a
 
 ## How far it is
 
-An evening on a real PS5 with an iPhone went well, with five of the sixteen minigames, an auction and a secret mission. The page has the controls for [all sixteen](docs/minigames.md), but the others have only met our own fake console so far. **Nobody has tried a PS4 or an Android phone yet.** Both should work, so please [tell us](CONTRIBUTING.md#tell-us-how-your-evening-went) if you do.
+Three people have played a whole game on a real PS5 with their phones, up to The Grand Finale, and it went well. That was six of the sixteen minigames. The page has the controls for [all of them](docs/minigames.md), but the others have only met our own fake console so far. **Nobody has tried a PS4 or an Android phone yet.** Both should work, so please [tell us](CONTRIBUTING.md#tell-us-how-your-evening-went) if you do.
 
 ## What you need
 

@@ -1,13 +1,13 @@
 # Help with this project
 
-The most useful thing is an evening with your console. This project has only met one PS5 and one iPhone so far.
+The most useful thing is an evening with your console. This project has only met one PS5 so far, and probably only iPhones.
 
 ## Tell us how your evening went
 
 Open an issue and say what you played with, also if everything was fine. Nobody has tried these yet:
 
 - A **PS4**
-- An **Android** phone, or several people with their phones at the same time
+- An **Android** phone, or four people with their phones at the same time
 - The relay on a **Mac** or on **Linux**
 - The [minigames](docs/minigames.md) that have only met our fake console
 

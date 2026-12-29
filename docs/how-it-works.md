@@ -72,7 +72,7 @@ In the code, [invitation.ts](../relay/invitation.ts) is the part behind the `#`,
 
 ## How fast it is
 
-On the evening with a real PS5, an iPhone sent 368 taps, swipes and shots. From the finger to the network cable, half of them took at most 22 ms, and 95 % at most 33 ms. The slowest took 39 ms (**confirmed**).
+On an evening with a real PS5, three phones sent 1,491 taps, swipes and shots in 28 minutes. From the finger to the network cable, half of them took at most 19 ms, and 95 % at most 33 ms. The slowest took 112 ms (**confirmed**). With a single phone, it had been the same.
 
 - **Swipes go out three times,** 15 ms apart, and the relay takes the first one that arrives. In a bad Wi-Fi that loses 15 % of all packets, all of 100 swipes arrived like this, and the slowest took 31 ms. That was a simulation on a PC (**confirmed**).
 - **Tilt doesn't have to wait.** If a reading gets lost, the next one replaces it.

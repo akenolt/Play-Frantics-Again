@@ -169,7 +169,7 @@ function render(): void {
 }
 setInterval(() => { if (shown.name === 'countdown' || lostAt !== null) render(); }, 200);
 
-/** The player's animal has hit something. */
+/** The game wants the phone to vibrate: the animal has hit something, there's a trap next to it, or it's about a bomb. */
 function hit(): void {
   speaker.play('thud');
   flash.animate([{ opacity: 0.8 }, { opacity: 0 }], { duration: 400, easing: 'ease-out' });

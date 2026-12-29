@@ -12,7 +12,8 @@ This is where the confirmed facts come from:
 
 - **The recording** is the network traffic of a whole game between the official iPhone app and a PS5, on 2026-12-22. It goes from joining to the finale, with three reconnects.
 - **Our tests** are from the same day. Up to five scripted players of this project joined this PS5. [Everything that they said](../tests/one-player.mjs) to each other is in our tests.
-- **The evening with our page** was on 2026-12-24. An iPhone played on the same PS5 for 20 minutes, with five minigames, an auction and a secret mission. A [test](../tests/evenings.test.mjs) plays it again.
+- **The evening with our page** was on 2026-12-24. An iPhone played on the same PS5 for 20 minutes, with five minigames, an auction and a secret mission.
+- **The evening with three players** was on 2026-12-29. Three phones with our page played a whole game on the same PS5: five minigames, two auctions and The Grand Finale. A [test](../tests/evenings.test.mjs) plays both evenings again.
 
 Nobody has tried any of this with a PS4 yet.
 
@@ -137,16 +138,16 @@ The game starts with this screen (level 0). On the TV, each new character is ins
 3. **`PhotoAndName`** (108) when the player confirms: the photo as a JPG file, and the name. The console ignores shakes until it has this. In the recording, the photo has 256 × 256 pixels, quality 75 and only 2.9 kB, because it shows a wall instead of a face. The official app's names have at most 16 letters (**likely**).
 4. **`Shake`** (107) for each shake of the phone. After three shakes, the character jumps out of the box and is finished. The message has no content, so a tap on a button does the same.
 
-`StartGame` (110) asks the console to start the game. **Likely:** any player can send it, one is enough, and the console ignores it until everybody is finished.
+`StartGame` (110) asks the console to start the game. One player is enough, and it can be any of them. On 2026-12-29, the second of three did it (**confirmed**). The console probably ignores it until everybody is finished (**likely**).
 
-The twelve animals by number: 0 Chicken, 1 Elephant, 2 Elk, 3 Baboon, 4 Cow, 5 Hound, 6 Croc, 7 Giraffe, 8 Horse, 9 Swine, 10 Platypus and 11 Rhino. All except 8, 10 and 11 are **confirmed**. The other three are **likely**.
+The twelve animals by number: 0 Chicken, 1 Elephant, 2 Elk, 3 Baboon, 4 Cow, 5 Hound, 6 Croc, 7 Giraffe, 8 Horse, 9 Swine, 10 Platypus and 11 Rhino. All except 8, 10 and 11 are **confirmed**. The other three are **likely**, and the PS5 has accepted 10.
 
 When all players are finished, the console switches their phones to the screen `ALL_DONE`. A player who is finished only has to stay connected. In our test, both sides then sent nothing but pings for five minutes.
 
 **Confirmed** by the recording and our tests:
 
 - The order of the messages, the console's answers, and that three shakes are enough
-- More shakes may follow, even after `ALL_DONE`. In the recording, there were four, with pauses of 0.27 to 0.41 seconds, and `ALL_DONE` came 0.07 seconds after the third one.
+- More shakes may follow, even after `ALL_DONE`. In the recording, there were four, with pauses of 0.27 to 0.41 seconds, and `ALL_DONE` came 0.07 seconds after the third one. On 2026-12-29, one player sent 29 of them. The console answers each one with a state message without any news, and once everybody is done, all players get it.
 - After the finale, the console returned to this screen, and the phone stayed connected without joining again. Then the boxes are closed again, see [The next game](#the-next-game).
 - A player who already has an animal keeps it when taking the photo.
 - The console refuses an animal that somebody else has. It answers with a full state in which `gotAnimal` is false. The player keeps the animal from before, and the others hear nothing.
@@ -175,7 +176,7 @@ What the console tells the players about each other on the avatar screen. **Conf
 - **Late players:** When somebody else joins after that and has loaded the screen, all who are done go back to `MAKE_CHARACTER`, now with `isDone`. So the phone has to show them that they are waiting. When the new player is done too, everybody gets `ALL_DONE` again.
 - **Leaving:** When a player leaves after everybody was done, the screen stays `ALL_DONE`, and `isDone` goes back to false.
 
-**Confirmed** by the recording: at every level start, the console sends all photos again, and the level's first state only after them. This took up to 1.2 seconds for three photos with 16 kB in total, so the size matters. Ours have at most 6 kB, because detailed pictures get ugly blocks with less. Four of them should take about 1.6 seconds (**likely**).
+**Confirmed** by the recording: at every level start, the console sends all photos again, and the level's first state only after them. This took up to 1.4 seconds for three photos with 17 kB in total, so the size matters. Ours have at most 6 kB, because detailed pictures get ugly blocks with less. Four of them should take about 1.6 seconds (**likely**).
 
 ### Starting a minigame
 
@@ -183,13 +184,13 @@ What the console tells the players about each other on the avatar screen. **Conf
 
 1. The phones load the new level, see [Joining](#joining).
 2. The console sends a full state with `wantsReady` set to true. It repeats it every two seconds until the player is ready.
-3. The player taps the ready button, and the phone sends `ReadyButton`.
-4. Games with tilt can show the `HOLD_STEADY` screen. Once the player has held the phone in the [neutral position](#tilt) for 1.7 seconds, the phone sends `HeldSteady`, about 30 times per second, until that screen goes away. That took 1.04 to 1.07 seconds from the first message on, twice with the official app and twice with our page. Whether a single message would do is **open**.
+3. The player taps the ready button, and the phone sends `ReadyButton`. The screen is `WAITING` until the others are ready too.
+4. Games with tilt can show the `HOLD_STEADY` screen. Once the player has held the phone in the [neutral position](#tilt) for 1.7 seconds, the phone sends `HeldSteady`, about 30 times per second, until that screen goes away. The console waits for everybody: the screen goes away 1.04 to 1.07 seconds after the first message of the last player, twice with the official app and five times with our page. Whether a single message would do is **open**.
 5. From then on, `screen` tells the phone which screen and which input to show.
 
 The avatar screen, The Walk, the auction, Backstabbers' Dilemma, Secret Mission and Pass the Bomb don't wait for `ReadyButton`.
 
-**The tutorial:** if `asTutorial` is true, the minigame begins with a practice round, and some of its rules are different. Trappy Fields came as a tutorial on 2026-12-22 and without one two days later. Tour de Frantics came as a tutorial on 2026-12-24 (**confirmed**). So the console may remember what it has already explained (**guess**).
+**The tutorial:** if `asTutorial` is true, the minigame begins with a practice round, and some of its rules are different. Trappy Fields came as a tutorial on 2026-12-22 and Tour de Frantics two days later, and since then, both have come without one (**confirmed**). So the console may remember what it has already explained (**guess**).
 
 ### What the phone shows
 
@@ -240,7 +241,7 @@ Most of the game goes on by itself. But at these points, the console waits for e
 **Confirmed** by the recording, in which one person played:
 
 - 8 seconds after `StartGame`, two computer players joined. They have IDs, animals and photos like everybody else, but `isComputer` is true in their data. For two seconds, they have the [standard picture](#several-players) of a new player. Then all of them get one and the same photo, whatever their animal is. It has 256 × 256 pixels and 6,695 bytes, and was the same in all our recordings.
-- 24 seconds after `StartGame`, the first minigame started to load.
+- 24 seconds after `StartGame`, the first minigame started to load. It was 27.5 seconds with three people, and no computer player joined them.
 
 **Likely:**
 
@@ -271,7 +272,7 @@ Most of the game goes on by itself. But at these points, the console waits for e
 
 The players shoot themselves onto a hill and push each other off it. The hill belongs to two animals: whoever is up there with exactly one other for long enough wins the round (**likely**).
 
-**Confirmed** by two recordings of the relay from 2026-12-24. In the first one, the player couldn't shoot, tap or bid. In the second one they could, and won:
+**Confirmed** by three recordings of the relay. In the first one, from 2026-12-24, the player couldn't shoot, tap or bid yet. In the second one, from the same day, they could, and won. The third one is the evening with three players:
 
 | | Screen | What happens |
 |---|---|---|
@@ -284,7 +285,8 @@ The players shoot themselves onto a hill and push each other off it. The hill be
 | 7 | `GAME_OFF` | Once per game, there's an [auction](#auctions) |
 | 8 | `GAME_WON` or `GAME_LOST` | 11 seconds after the last round. The Walk loads 14 to 16 seconds later. |
 
-- **The clock:** it only runs from the moment when the launcher works until the end of the round. The game ended after 179.7 seconds in the first recording and after 179.4 in the second. The auction follows the first round that ends after more than 60 seconds. So the first game had six rounds and the second one eleven, both times with the auction after the third (**confirmed**).
+- **The clock:** it only runs from the moment when the launcher works until the end of the round. The three games ended after 179.7, 179.4 and 175.0 seconds. The auction follows the first round that ends after more than 60 seconds. So the first game had six rounds and the second one eleven, both times with the auction after the third. The third game had five rounds, with the auction after the second (**confirmed**).
+- **Two can win:** on 2026-12-29, two of the three players got `GAME_WON` and a crown each (**confirmed**).
 - **Leaving the cannon without a shot:** sometimes `BIG_BUTTON` comes although nobody has shot, after 2 to 13 seconds. In most cases, the animal is back in the cannon within a second. Nothing that the phone sent explains it. Maybe another animal knocks it out (**guess**).
 - **Landing:** if the animal lands on the hill, a state message without any field comes 0.9 to 2.8 seconds after it has left the cannon. All flights without this message ended in the cannon again after at most 1.6 seconds (**likely**).
 
@@ -314,7 +316,7 @@ In some minigames, those who are out can bother the others. **Confirmed** by the
 | The Grand Finale | Earthquake (140) | 3 s |
 | All others | None | |
 
-**Confirmed** on 2026-12-24: 7 seconds in Trappy Fields with both of its sabotages, and 8 seconds in the tutorial of Tour de Frantics with the freeze.
+**Confirmed** by our evenings: Trappy Fields and Bomb Slingers with both of their sabotages, the pauses in Tour de Frantics with and without a tutorial, and the earthquake in The Grand Finale. In the finale, `OUT` comes at once, without the pause of 1 second before it.
 
 ### Auctions
 
@@ -331,7 +333,7 @@ An auction is a level of its own, on top of the minigame that it interrupts. The
 
 ### Items
 
-Everything that players can win in an auction or use as a sabotage has a number. [relay/items.ts](../relay/items.ts) lists them, with names of our own. The console has offered 0, 4, 10, 18, 22, 34, 38, 39 and 201 in auctions, and 12 and 254 were used as sabotages (**confirmed**). All other numbers are **likely**.
+Everything that players can win in an auction or use as a sabotage has a number. [relay/items.ts](../relay/items.ts) lists them, with names of our own. The console has offered 0, 4, 8, 10, 18, 22, 30, 34, 38, 39, 40 and 201 in auctions, and 12, 140 and 254 were used as sabotages (**confirmed**). All other numbers are **likely**.
 
 ### Giving parts away
 
@@ -354,7 +356,10 @@ Can players keep a part for themselves? That's **open**. In the recording, all t
 - The animals start in row 0. The soup is behind the last row.
 - The phone sends `HideTrap` with x, y and the kind of trap from `nextTrap`. 0 is a bomb and 1 a spring (**likely**).
 - x and y count as in the lists. Three times, our player hid a bomb right in front of a computer player, and each time, that animal was out about a second after the start.
-- When the animal hits something, `Buzz` comes with the `rhythm` 0, 250, 500. If that puts it out, the state says so 0.5 to 0.7 seconds later.
+- **`Buzz` is a warning,** with the `rhythm` 0, 250, 500. It comes right after the swipe that brings the animal to a field next to a hidden trap, also to one's own trap. A trap that's only diagonally next to it doesn't count. This was right in all 14 cases on 2026-12-29 in which we know exactly where the animal stood. An animal that then steps on the trap is out 0.7 seconds later. The TV probably shows a warning too (**likely**).
+- Two players may choose the same field. The console accepts both traps.
+- Sometimes the screen is `NOTHING` for 2.1 seconds, and then `SWIPING` again. The animal has probably run into spikes (**likely**).
+- When the last animal goes out, the round ends without a winner. If two players have equally many points at the end, both get `GAME_WON` and a crown.
 
 Some fields probably don't work. Our page leaves out walls, spikes, the first row and the field in front of the soup (**guess**). The PS5 accepted all six places that our player chose, also those right in front of an animal and one next to the field in front of the soup (**confirmed**).
 
@@ -371,11 +376,11 @@ In both minigames, the console answers with `WAITING`.
 
 On the way to the next minigame, the animals walk through a level of its own, The Walk. It shows the screen `NEXT_GAME` and [waits](#what-the-console-waits-for) until every phone has sent `WalkOn`.
 
-`nextLevel` already says what comes next: it's the number of the next [level](messages.md#levels). That was right all six times (**confirmed**).
+`nextLevel` already says what comes next: it's the number of the next [level](messages.md#levels). That was right all ten times (**confirmed**).
 
-After that, there are four possibilities. **Confirmed** by the recordings, in which one person played:
+After that, there are four possibilities. **Confirmed** by the recordings, but the fox's call and Backstabbers' Dilemma have only come up when one person played:
 
-**Nothing special.** `BIG_BUTTON` comes at once, and the player can tap (`Press`). After 5 to 9 seconds, `WATCH_TV` follows, and the next minigame loads 3 to 5 seconds later.
+**Nothing special.** `BIG_BUTTON` comes at once, also while the others aren't ready yet, and the player can tap (`Press`). `WATCH_TV` follows 3 to 9 seconds after the last player was ready, and the next minigame loads 2.5 to 5 seconds later.
 
 **The fox calls a player.** The level Secret Mission opens on top of The Walk:
 
@@ -401,48 +406,57 @@ The console doesn't mind if the messages come in pairs. Our page sent `CallAnswe
 
 1. When the player gets the bomb, the console sends `Buzz`, with an empty `rhythm` and a `length` of 2, and then `BIG_BUTTON`.
 2. `Press` passes the bomb on. The screen is `NOTHING` again 0.05 seconds later.
-3. The player gets a coin about 0.6 seconds after the bomb has arrived, even if it's already gone by then. Once, our player kept it for 2.3 seconds, and a second coin came 2 seconds after the first.
-4. After 15 seconds, the recording ends with `GAME_LOST`. The next minigame loads 20 seconds later.
+3. The player gets a coin about 0.6 seconds after the bomb has arrived, even if it's already gone by then. Whoever kept it for more than 1.9 seconds got a second one, 2.6 seconds after it had arrived.
+4. After 15 to 20 seconds, the bomb explodes, and the results come at once. On 2026-12-29, the player who had it got `GAME_LOST`. The two others got `GAME_WON`, and a crown half a second later. The next minigame loads about 20 seconds after that.
 
-What decides who wins is **open**. Our player lost, although they had passed the bomb on two seconds before the end.
+So whoever has the bomb at the end loses (**likely**). On 2026-12-24, though, our player lost two seconds after passing it on. Maybe it was on its way back to them (**guess**).
 
 ### Tour de Frantics and Bomb Slingers
 
-**Confirmed** by the evening with our page, in which one person played.
+**Confirmed** by both evenings with our page. On the first one, Tour de Frantics came as a tutorial, and the recording ends after one round of Bomb Slingers.
 
-**Tour de Frantics,** as a tutorial:
+**Tour de Frantics:**
 
 - Each round begins with `BIG_BUTTON`. `wantsTilt` is false at first and becomes true 5.3 seconds later. That's probably the start (**likely**), because this minigame doesn't use tilt.
 - When only one animal is left, the screen `NOTHING` comes 2 seconds later, together with `roundPoints`. The next round begins after 7 more seconds.
-- In the second round, the game pauses for 7 seconds, probably to explain the sabotages (**likely**). Until then, `noSabotage` is true.
+- In the second round of the tutorial, the game pauses for 7 seconds, probably to explain the sabotages (**likely**). Until then, `noSabotage` is true.
+- On 2026-12-29, the third round ended with `WATCH_TV` while two animals were still driving. From the start to the end, the three rounds had taken 119.8 seconds together. So this minigame probably lasts two minutes (**likely**).
 - After the last round, `crowns` comes 7 seconds later, `GAME_WON` 3 seconds after that, and The Walk 13 seconds later.
 
-**Bomb Slingers,** of which we only have the first round:
+**Bomb Slingers:**
 
-- After the ready button come `WAITING`, `WATCH_TV`, `OPENING` for 10 seconds, `HOLD_STEADY`, and `OPENING` again for 4 seconds. Then the round begins with `BIG_BUTTON` and tilt.
+- After the ready button come `WAITING`, `WATCH_TV`, `OPENING` for 8 to 10 seconds, `HOLD_STEADY`, and `OPENING` again for 4 seconds. Then the round begins with `BIG_BUTTON` and tilt.
 - `buttonWorks` is true while the player holds a bomb (**likely**). It becomes false 0.3 seconds after `Press`.
-- `BombWarning` comes together with a `Buzz` that has a `length` of 1. In the recording, both came twice, 0.5 seconds apart, as soon as the player had a bomb. It probably means that this bomb is about to explode (**likely**).
-- `ROUND_WON` comes 5 seconds after the last of the others is out, and the next round 4 seconds later.
+- `BombWarning` comes together with a `Buzz` that has a `length` of 1, and both repeat every 0.5 seconds until the player throws the bomb. So this bomb is probably about to explode (**likely**). It came nine times, and all players threw it in time.
+- `ROUND_WON` and `ROUND_LOST` come 5 seconds after only one animal is left. 4 seconds later, `OPENING` follows for 4 more, and then the next round.
+- The game on 2026-12-29 had three rounds of 90, 56 and 10 seconds. The last one ended while all three animals were in it, and all players got `ROUND_WON`. So the time was probably up (**likely**).
+- After the last round, `crowns` comes 4 seconds later, `GAME_WON` or `GAME_LOST` 3 seconds after that, and The Walk 17 seconds later.
 
 ### The Grand Finale
 
-The last level of an evening. **Confirmed** by the recording, in which one person played:
+The last level of an evening. **Confirmed** by two recordings. In the one of the official app, one person played, and in ours, three:
 
-1. After `ReadyButton`, the TV tells a story for 39 seconds. Then comes an [auction](#auctions) for the items that the animals use in the finale.
-2. `HOLD_STEADY` follows, and after it six times `BIG_BUTTON` with short breaks. The button uses the item or makes the animal jump (**likely**).
-3. A player who is out sees `OUT` and comes back a few seconds later.
-4. `GAME_WON` comes at the end. 40 seconds later, the console returns to the avatar screen by itself.
+1. After the last `ReadyButton`, the TV tells a story for about 40 seconds. Then comes an [auction](#auctions) for the items that the animals use in the finale.
+2. `HOLD_STEADY` follows, and after it `BIG_BUTTON` for 23.5 seconds. Both times, nobody went out during this part, so the players can probably try out their items (**likely**). The button uses the item or makes the animal jump (**likely**).
+3. Then the rounds begin, each with `BIG_BUTTON`. A player who is out sees `OUT`, and can [cause an earthquake](#sabotage) every 3 seconds. The round ends when only one animal is left. The next one begins 6.5 seconds later, or 4 seconds after that if somebody is gone for good, and the others come back.
+4. On 2026-12-29, the player with two crowns was gone after going out three times, and the one with three crowns after four times. In the older recording, a player with two crowns went out twice and still won. So **everybody has one life, and one more for each crown** (**likely**). Whoever is gone still gets `OUT` and the earthquakes in the next round.
+5. When all others are gone, the last player gets `GAME_WON`, 7 to 10 seconds later. The others don't get `GAME_LOST`, only `WATCH_TV`.
+6. 40 to 45 seconds after that, the console returns to the avatar screen by itself. `HOLD_TO_SKIP` didn't come.
+
+The field `role` probably says what the animal can use (**likely**). It comes 18 to 20 seconds after the auction: 2 for the player who had won item 30, 7 for item 34 and 12 for item 39, and 11 for the one who hadn't won anything.
 
 ### The next game
 
-After The Grand Finale, the avatar screen comes back. **Confirmed** by the recording:
+After The Grand Finale, the avatar screen comes back. **Confirmed** by the recording and by the evening with three players:
 
-- The console still knows the player's animal, photo and name. It sends them again, and sets the crowns back to 0.
-- It says `isDone` at once, and a second later `MAKE_CHARACTER`. But nothing more came in the 8 seconds until the recording ended, not even `ALL_DONE`, although there was only one player. In the first game, `ALL_DONE` came 0.07 seconds after the third shake.
+- The console still knows the players' animals, photos and names. It sends them again, and sets the crowns back to 0.
+- It says `isDone` at once, and 1 to 1.5 seconds later `MAKE_CHARACTER`. Then it waits: in the older recording, the only player did nothing, and no `ALL_DONE` came in the 8 seconds until the end.
+- A player may pick another animal, and send `PhotoAndName` again without a `PhotoReady` before it. On 2026-12-29, the PS5 took all of that from our page, and the three shakes too.
+- When another player left, the one who hadn't shaken yet got `isDone` with false. The one who had shaken didn't. So before that, `isDone` only means that the console has the photo and the name.
 
-**Likely:** all characters are in boxes again, and the next game can only start when everybody has shaken theirs out. So `isDone` only means here that the console has the photo and the name. Before that, the players may pick another animal, and then the phone sends `PhotoAndName` once more, but no `PhotoReady`. The console counts the shakes from the beginning, so the phone has to count them too.
+**Likely:** all characters are in boxes again, and the next game can only start when everybody has shaken theirs out. The console counts the shakes from the beginning, so the phone has to count them too.
 
-So far, we've only tried this with the fake console.
+Nobody has started a second game with our page and a real console yet.
 
 ### How values are written
 
@@ -524,27 +538,38 @@ Kings of the Hill and Chair Riots use a handle that the player pulls and lets go
 - While the finger moves, the phone sends about 30 messages per second, with the bool set to false.
 - When the finger is lifted, it sends the last position once more, with the bool set to true. If the pull was too short, the bool stays false and nothing is launched.
 
-**Confirmed** by the recording of Chair Riots (6 pulls, 421 messages): the format, both limits of the length, the last message, and the rate. In Kings of the Hill, the PS5 took all 21 shots from our page.
+**Confirmed** by the recording of Chair Riots (6 pulls, 421 messages): the format, both limits of the length, the last message, and the rate. In Kings of the Hill, the PS5 took all shots from our page.
 
 ### Buttons
 
-`Press` and `Release` carry a button number. In the recording it is 0 in all 192 messages, from five levels. Our page always sends 0 as well, and that worked in four more: Kings of the Hill, Tour de Frantics, Bomb Slingers and Pass the Bomb. The phone can send `Release` more often than `Press`. Several levels don't have `Release`, so there it only matters when the button goes down.
+`Press` and `Release` carry a button number. In the recording it is 0 in all 192 messages, from five levels. Our page always sends 0 as well, and that worked in The Walk, The Grand Finale, Kings of the Hill, Tour de Frantics, Bomb Slingers and Pass the Bomb. The phone can send `Release` more often than `Press`. Several levels don't have `Release`, so there it only matters when the button goes down.
 
 In Thrust Issues, the console blocks the button for 0.13 seconds each time the player lets go of it, and sometimes for 2.5 seconds (**confirmed**).
 
 ### Vibration
 
-The console can make a phone vibrate, with the message `Buzz`. That's rare: 14 times in the 20 minutes of the evening with our page (**confirmed**). Eight of them were hits in Trappy Fields, four came with the bomb in Pass the Bomb, and two were warnings in Bomb Slingers.
+The console can make a phone vibrate, with the message `Buzz`. Its meaning depends on the minigame. **Confirmed** by our recordings:
+
+| Minigame | `rhythm` | `length` | When |
+|---|---|---|---|
+| Friendless Runner | empty | 0 | The animal has hit something |
+| Trappy Fields | 0, 250, 500 | 0 | [A trap is right next to the animal](#hiding-traps) |
+| Bomb Slingers | empty | 1 | The bomb is probably about to explode (**likely**) |
+| Pass the Bomb | empty | 2 | The bomb has arrived |
+
+It doesn't come often: 59 times for all three players on 2026-12-29, and 41 of them were in Trappy Fields.
+
+**Likely:** `rhythm` is a list of times in milliseconds, first a pause and then the vibration, and so on. Without one, `length` stands for a time: 0 is very short, and each step up is longer.
 
 ### Still open
 
 - Whether a PS4 behaves like our PS5, and with which version of the game
 - Whether a running game goes on without a player who stays away for longer than a minute
-- How [the next game](#the-next-game) of an evening begins. Our recording ends before that.
+- How [the next game](#the-next-game) of an evening begins. Our recordings end before that.
 - What the others hear when somebody leaves during a game. So far, we only know it from the avatar screen.
-- What happens when somebody leaves the avatar screen while others are still busy there. If all others are done, they probably get `ALL_DONE` (**guess**).
+- What happens when the only player who isn't done leaves the avatar screen. The others probably get `ALL_DONE` (**guess**).
 - Whether any minigame uses a button number other than 0
-- Everything marked **open** above: [names in Cyrillic](#names-and-languages), [the end of the calibration](#starting-a-minigame), [the fox's call](#between-two-minigames) with several people, [parts for oneself](#giving-parts-away), [fields without traps](#hiding-traps), and who wins [Pass the Bomb](#between-two-minigames)
+- Everything marked **open** above: [names in Cyrillic](#names-and-languages), [the end of the calibration](#starting-a-minigame), [the fox's call](#between-two-minigames) with several people, [parts for oneself](#giving-parts-away), and [fields without traps](#hiding-traps)
 - Why an animal sometimes leaves [the cannon](#a-game-of-kings-of-the-hill) without a shot
 
 ## UNET transport

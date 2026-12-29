@@ -25,7 +25,7 @@ export interface SeatOptions {
   readonly open: OpenLink;
   readonly setup: SharedSetup;
   readonly random?: () => number;
-  /** The player's animal has hit something. */
+  /** The console wants the phone to vibrate. The reason depends on the minigame, see "Vibration" in docs/protocol.md. */
   readonly onHit: () => void;
   readonly log: (text: string) => void;
 }

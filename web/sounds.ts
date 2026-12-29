@@ -80,7 +80,7 @@ export const SOUNDS = {
   /** Look at your phone, there's something to do. */
   ding: { length: 0.8, repeats: false, peak: 0.5, make: () => (t) => bell(t, 1175) + bell(t - 0.1, 1568) },
 
-  /** The animal has hit something. For phones that can't vibrate. */
+  /** For phones that can't vibrate when the game wants it. */
   thud: {
     length: 0.3, repeats: false, peak: 0.9,
     make(random) {
