@@ -7,13 +7,19 @@
 import { randomBytes, X509Certificate } from 'node:crypto';
 import { createSocket, type RemoteInfo, type Socket } from 'node:dgram';
 import { once } from 'node:events';
-// Only these two parts, because they need nothing but Node.js. The rest of werift would load other packages.
-import { CipherContext, DtlsServer } from '../node_modules/werift/lib/dtls/src/index.js';
-import { SCTP } from '../node_modules/werift/lib/sctp/src/index.js';
+import type * as Dtls from '../node_modules/werift/lib/dtls/src/index.js';
+import type * as Sctp from '../node_modules/werift/lib/sctp/src/index.js';
 import { CHANNELS, SAFE, SCTP_PORT, Texts, type Way } from './channels.ts';
 import type { Connection } from './server.ts';
 import { readQuestion, writeAnswer } from './stun.ts';
 import type { Listener } from './websocket.ts';
+
+/**
+ * Only these two parts of werift, because they need nothing but Node.js. The rest would load other packages. werift doesn't offer the parts
+ * themselves, so this looks for its folder. If we're an installed package, it lies next to ours, not inside.
+ */
+const part = (path: string): Promise<unknown> => import(new URL(path, import.meta.resolve('werift')).href);
+const [{ CipherContext, DtlsServer }, { SCTP }] = await Promise.all([part('dtls/src/index.js'), part('sctp/src/index.js')]) as [typeof Dtls, typeof Sctp];
 
 const ECDSA_WITH_SHA256 = { hash: 4, signature: 3 } as const;
 /** We send no audio or video, but every WebRTC connection settles this. */
@@ -127,8 +133,8 @@ class DirectConnection implements Connection {
   readonly #password: string;
   readonly #surroundings: Surroundings;
   readonly #network: ConstructorParameters<typeof DtlsServer>[0]['transport'];
-  readonly #dtls: DtlsServer;
-  readonly #sctp: SCTP;
+  readonly #dtls: Dtls.DtlsServer;
+  readonly #sctp: Sctp.SCTP;
   readonly #texts = new Texts((channel, text) => this.#transmit(channel, text));
   readonly #deadline: NodeJS.Timeout;
   #accepted = false;

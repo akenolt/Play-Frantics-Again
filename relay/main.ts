@@ -3,6 +3,7 @@
 // Usage, from the project folder:
 //   node relay/main.ts <address of the console>
 //   node relay/main.ts --demo [kings]     (a fake console on this computer, to try the page; it can start with another game)
+// Without the project folder, npm gets the same program: npx play-frantics-again <address of the console>
 // The QR code comes as soon as the game answers. It leads phones to the public page of this project, and from there directly to this relay.
 // There's also a page for this computer's own screen, with the QR code and who's in.
 //
@@ -20,6 +21,8 @@ import { randomUUID } from 'node:crypto';
 import { createSocket } from 'node:dgram';
 import { appendFileSync, mkdirSync } from 'node:fs';
 import { isIPv4 } from 'node:net';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
 import { GAME_PORT } from '../protocol/transport.ts';
@@ -48,26 +51,38 @@ const TICK = 5; // milliseconds
 const PATIENCE = 2000; // milliseconds
 const MINUTE = 60_000; // milliseconds
 
-const { values: options, positionals } = parseArgs({
-  allowPositionals: true,
-  options: {
-    demo: { type: 'boolean', default: false },
-    page: { type: 'string' },
-    public: { type: 'string' },
-    offline: { type: 'boolean', default: false },
-    port: { type: 'string' },
-    host: { type: 'string', default: ANY_HOST },
-    record: { type: 'boolean', default: false },
-    captures: { type: 'string', default: 'captures' },
-    settings: { type: 'string', default: 'settings.json' },
-  },
-});
+/** npx puts us into a folder that it may clean up at any time. Then what we save goes into the home folder, and otherwise into this one. */
+const isPackage = import.meta.url.includes('/node_modules/');
+const [COMMAND, FOLDER] = isPackage ? ['npx play-frantics-again', join(homedir(), '.play-frantics-again')] : ['node relay/main.ts', '.'];
+const USAGE = `Usage: ${COMMAND} <address of the console, like 192.0.2.20> [--page https://play.example.com] [--offline] [--record]\n   or: ${COMMAND} --demo [kings]`;
+
+const { values: options, positionals } = readCommand();
+function readCommand() {
+  try {
+    return parseArgs({
+      allowPositionals: true,
+      options: {
+        demo: { type: 'boolean', default: false },
+        page: { type: 'string' },
+        public: { type: 'string' },
+        offline: { type: 'boolean', default: false },
+        port: { type: 'string' },
+        host: { type: 'string', default: ANY_HOST },
+        record: { type: 'boolean', default: false },
+        captures: { type: 'string', default: join(FOLDER, 'captures') },
+        settings: { type: 'string', default: join(FOLDER, 'settings.json') },
+      },
+    });
+  } catch (error) { // for example, an option that doesn't exist
+    return fail(`${(error as Error).message.split('. ')[0]}\n${USAGE}`);
+  }
+}
 function fail(text: string): never {
   console.error(text);
   process.exit(1);
 }
 const [address = '', consolePort = String(GAME_PORT)] = (options.demo ? '127.0.0.1' : positionals[0] ?? '').split(':');
-if (!isIPv4(address) || positionals.length > 1) fail('Usage: node relay/main.ts <address of the console, like 192.0.2.20> [--page https://play.example.com] [--offline] [--record]\n   or: node relay/main.ts --demo [kings]');
+if (!isIPv4(address) || positionals.length > 1) fail(USAGE);
 if (options.offline && options.page !== undefined) fail("--offline and --page don't go together: either I offer the page, or a web server does.");
 const them = { address, port: Number(consolePort) };
 // Only these two files use packages.
@@ -169,7 +184,7 @@ if (looking) await Promise.race([looking, sleep(PATIENCE)]);
 invite();
 console.log(options.demo ? 'This is a demo without a real console, so your TV shows nothing.' : `Frantics is running on the console at ${address}.`);
 if (options.offline) console.log("Phones get the page from this computer. There's no HTTPS here, so they can't use tilt or the camera.");
-if (path) console.log(`I record this party in ${options.captures}/, with the names and photos of the players. Please tell them, and keep these files to yourself.`);
+if (path) console.log(`I record this party in the folder ${options.captures}, with the names and photos of the players. Please tell them, and keep these files to yourself.`);
 if (awake.isPossible) console.log("This computer stays awake while you play. If it's a laptop, leave the lid open.");
 console.log('Press Ctrl+C to stop.');
 if (options.host === ANY_HOST) {

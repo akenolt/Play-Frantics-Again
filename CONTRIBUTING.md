@@ -43,7 +43,7 @@ The demo is the real relay with the real page. Only the console is a fake one. I
 - **Say how sure you are.** Each claim about the game is **confirmed** (seen in the traffic of a real game, or tested with a real console), **likely** or a **guess**. They belong into [docs/protocol.md](docs/protocol.md) and [docs/messages.md](docs/messages.md), and new ones should say how we know.
 - **Add a test,** and run `npm test` before each commit. On GitHub, the tests run on Linux and Windows, but not on macOS.
 - **No new packages** without talking about it first. There are [two](docs/how-it-works.md#the-two-packages), and each one is a risk for everybody's laptop.
-- **There's no build step for the relay.** Node.js runs the TypeScript files as they are, so they can only use types that can simply be removed. The [settings](tsconfig.json) for the TypeScript compiler know that.
+- **There's no build step for the relay.** Node.js runs the TypeScript files as they are, so they can only use types that can simply be removed. The [settings](tsconfig.json) for the TypeScript compiler know that. In packages from npm, Node.js refuses to do it, so [start.mjs](relay/start.mjs) removes the types there.
 - **The page is a single file,** without a framework and without anything from other websites.
 - **All words for players** are in `web/texts/`, in three languages. Write the ones that you can, and say which ones are missing. The [rules](docs/languages.md#change-a-text-or-add-a-language) are short.
 - **If you change what page and relay say to each other,** nothing else is needed. The [version](docs/how-it-works.md#versions) changes by itself.

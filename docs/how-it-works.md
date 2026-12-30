@@ -94,7 +94,7 @@ Nobody has compared this with the official app yet.
 
 The page loads nothing from anywhere else: no fonts, no ads, and nothing that counts visitors.
 
-`settings.json` and everything in `captures/` are secrets. Git ignores both.
+`settings.json` and everything in `captures/` are secrets. If you start the relay with `npx`, both are in the folder `.play-frantics-again` in your home folder. If you start it from the project folder, they are there, and Git ignores them.
 
 ## Versions
 
@@ -104,7 +104,7 @@ If you have the page on [your own web server](hosting.md#put-a-new-version-there
 
 ## The two packages
 
-The page needs no packages at all. The relay needs two, and `npm ci` downloads exactly the versions that we have tested:
+The page needs no packages at all. The relay needs two:
 
 | Package | What for | Licence |
 |---|---|---|
@@ -112,6 +112,8 @@ The page needs no packages at all. The relay needs two, and `npm ci` downloads e
 | [uqr](https://www.npmjs.com/package/uqr) 0.1.3 | The QR code | MIT |
 
 One of the two parts of werift isn't meant for use from outside, so a newer version may break it. [Our tests](../tests/direct.test.mjs) have to pass before we change the version. No package runs anything while it's installed.
+
+Everybody gets exactly the versions that we have tested. In the project folder, `npm ci` takes them from `package-lock.json`. `npx` doesn't look at that file, so `package.json` names all 16 packages, each with a single version. A new version of one of them, maybe with something bad in it, can't get onto anybody's computer that way.
 
 [safari-tilt]: https://github.com/WebKit/WebKit/blob/a150f531f5142ec4ad902a7f6e46bd44bfad91df/Source/WebCore/page/LocalDOMWindow.cpp#L2339-L2347
 [chrome-tilt]: https://github.com/chromium/chromium/blob/19a3a79ed876c8c7f4c423e9b7591c053b0f87a2/third_party/blink/renderer/modules/device_orientation/device_motion_controller.cc#L63-L64

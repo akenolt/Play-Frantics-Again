@@ -4,8 +4,8 @@
 
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { stripTypeScriptTypes } from 'node:module';
 import { TEXTS } from '../web/language.ts';
+import { toJavaScript } from './strip-types.mjs';
 
 const ROOT = new URL('../', import.meta.url);
 /** What page and relay have to agree on. */
@@ -138,15 +138,4 @@ function bundle(start: string): string {
   };
   add(start);
   return parts.join('\n');
-}
-
-/** Node.js still calls this function experimental and says so on every start. Our tests notice if it changes. */
-function toJavaScript(code: string): string {
-  const { emitWarning } = process;
-  process.emitWarning = () => {};
-  try {
-    return stripTypeScriptTypes(code);
-  } finally {
-    process.emitWarning = emitWarning;
-  }
 }

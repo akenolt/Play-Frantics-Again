@@ -221,7 +221,7 @@ describe('the relay, over real network connections on this computer', { concurre
     });
 
     test('a phone plays until the first round is over, and with --record, the relay writes down what happened and how fast its swipes were', async () => {
-      assert.match(relay.output, /\nI record this party in .*, with the names and photos of the players\. Please tell them/);
+      assert.ok(relay.output.includes(`\nI record this party in the folder ${relay.folder}, with the names and photos of the players. Please tell them`));
       assert.equal((await lookAtBoard(relay)).isRecorded, true);
       const socket = new WebSocket(`ws://${host}/socket`);
       await once(socket, 'open');

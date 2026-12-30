@@ -1,7 +1,8 @@
 // What the relay remembers from party to party, in a file that Git ignores. The key in it is a secret. Because the relay keeps its key and
 // password, an old QR code still works after a restart, as long as the laptop has the same address.
 
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 import type { Identity } from './direct.ts';
 
 export interface Settings extends Identity {
@@ -28,6 +29,7 @@ export function readSettings(file: string): Settings | null {
 }
 
 export function writeSettings(file: string, settings: Settings): void {
+  mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, `${JSON.stringify(settings, null, 2)}\n`, { mode: 0o600 });
 }
 
