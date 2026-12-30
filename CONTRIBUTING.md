@@ -47,6 +47,7 @@ The demo is the real relay with the real page. Only the console is a fake one. I
 - **The page is a single file,** without a framework and without anything from other websites.
 - **All words for players** are in `web/texts/`, in three languages. Write the ones that you can, and say which ones are missing. The [rules](docs/languages.md#change-a-text-or-add-a-language) are short.
 - **If you change what page and relay say to each other,** nothing else is needed. The [version](docs/how-it-works.md#versions) changes by itself.
+- **Leave the `version` in `package.json` alone.** If it changes on the main branch, GitHub publishes the relay on npm.
 
 ## The fake console
 
@@ -91,6 +92,7 @@ Open the address that it prints on a phone in the same network, with `http://` i
 | `node tools/show-screens.mjs` | Shows all screens of the phones side by side |
 | `node tools/build-page.mjs` | Writes the page for a [web server](docs/hosting.md) into `dist/` |
 | `node tools/build-site.mjs` | Writes the whole public page, with a folder for each version. GitHub runs this after each change of the main branch, if all tests pass. |
+| `node tools/check-version.mjs` | Tells if npm needs the version that's in `package.json`. GitHub runs this after that. |
 
 ## Folders
 

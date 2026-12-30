@@ -1,14 +1,15 @@
 // The relay as a package from npm, as with: npx play-frantics-again
 
 import assert from 'node:assert/strict';
-import { spawn, spawnSync } from 'node:child_process';
+import { execFile, spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import { publicPage, version } from '../relay/page.ts';
 import { readSettings } from '../relay/settings.ts';
 import { until } from './direct-phone.mjs';
@@ -48,6 +49,34 @@ test('the package has everything that its files need, and nothing private', () =
   assert.deepEqual(Object.keys(folders).toSorted(), ['.', 'protocol', 'relay', 'tests', 'tools', 'web']);
   assert.deepEqual(folders['.'].toSorted(), ['LICENSE', 'README.md', 'package.json']);
   assert.deepEqual(files.filter((path) => /\.test\.|settings|captures|evenings/.test(path)), ['relay/settings.ts']);
+});
+
+test('GitHub publishes a version exactly if npm needs it', async (t) => {
+  const { version: ours } = readJson('package.json');
+  const folder = mkdtempSync(join(tmpdir(), 'frantics-package-'));
+  let answer;
+  const npm = createServer(({ url }, response) => {
+    assert.equal(url, `/${name}`);
+    response.writeHead(answer.status, { 'content-type': 'application/json' }).end(JSON.stringify({ versions: Object.fromEntries(answer.versions.map((one) => [one, {}])) }));
+  });
+  await once(npm.listen(0, '127.0.0.1'), 'listening');
+  t.after(() => {
+    npm.close();
+    rmSync(folder, { recursive: true });
+  });
+  /** What the workflow gets to know, or null if the program fails, so that somebody notices. */
+  const ask = async (status, ...versions) => {
+    answer = { status, versions };
+    const file = join(folder, 'output');
+    writeFileSync(file, '');
+    const run = promisify(execFile)(process.execPath, ['tools/check-version.mjs', `http://127.0.0.1:${npm.address().port}`], { cwd: PROJECT, env: { ...process.env, GITHUB_OUTPUT: file } });
+    return run.then(() => readFileSync(file, 'utf8'), () => null);
+  };
+  const [, output] = /if: steps\.version\.outputs\.(\w+) == 'true'\n +run: npm publish\n/.exec(readFileSync(join(PROJECT, '.github/workflows/tests.yml'), 'utf8'));
+  assert.equal(await ask(200, '0.0.1', '0.0.2'), `${output}=true\n`, 'a new version');
+  assert.equal(await ask(200, '0.0.1', ours), `${output}=false\n`, 'a change without a new version');
+  assert.equal(await ask(404), `${output}=false\n`, 'the very first version has to come from the owner');
+  assert.equal(await ask(503), null, 'npm has a problem');
 });
 
 /** Installs the package as npm does, with the other packages next to it. */

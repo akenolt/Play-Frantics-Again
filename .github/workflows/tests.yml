@@ -1,5 +1,8 @@
-# Runs all tests on Linux and Windows. If they pass on the main branch, the public page is published.
-# That needs one setting on GitHub: Settings > Pages > Source: GitHub Actions.
+# Runs all tests on Linux and Windows. If they pass on the main branch, the public page is published, and then the relay on npm, if
+# package.json has a new version. Each of the two needs one setting:
+# - On GitHub: Settings > Pages > Source: GitHub Actions.
+# - npm has to trust this file: npm trust github --file tests.yml --allow-publish
+#   It knows the file by its name. If the first version doesn't come within two days, it forgets about it.
 #
 # macOS is missing because GitHub has too few Macs. The first time, it gave up after 15 minutes without a free one.
 
@@ -78,3 +81,23 @@ jobs:
     steps:
       - id: page
         uses: actions/deploy-pages@v5
+
+  npm:
+    name: Publish a new version on npm
+    if: ${{ !github.event.repository.fork }}
+    needs: publish # The relay leads phones to the public page, so that has to be there first.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write # npm wants to know which workflow the package comes from. So there's no password or token.
+    concurrency: npm
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+      - id: version
+        run: node tools/check-version.mjs
+      - if: steps.version.outputs.new == 'true'
+        run: npm publish
