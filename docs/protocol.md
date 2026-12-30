@@ -39,7 +39,7 @@ Joining needs no password, PIN or account. The list of all messages is in the [m
 | The only version check is UNET's own: library version and CRC | likely | In the recording, app and console play together with different build numbers. A wrong CRC is refused (confirmed). |
 | The console drops a player that doesn't report the right scenes within 15 seconds after the console has loaded them | likely | - |
 
-The official app can find the console by itself. We don't use that. The host types the console's address instead.
+The official app can find the console by itself. We don't use its way. Our relay [asks everybody in the network](#is-the-game-running) instead, or the host types the console's address.
 
 ### Connection settings
 
@@ -64,7 +64,9 @@ There are two setups. The official app tries setup 1 first. If the console answe
 
 These bytes are **confirmed**, by the recording and by our own client, which tries both in the same order. Which one a console accepts probably depends on its version of the game (**likely**).
 
-**Is the game running?** Before the relay shows its QR code, it asks for a connection with the CRC `12 34 56 78`, which belongs to neither setup. Any answer means that the game is there. A refusal adds no player.
+#### Is the game running?
+
+Before the relay shows its QR code, it asks for a connection with the CRC `12 34 56 78`, which belongs to neither setup. Any answer means that the game is there. A refusal adds no player. If the relay doesn't know the console's address, it puts this question to every address in the network.
 
 - **Confirmed** on 2026-12-24: while Frantics was closed, 22 questions in a row got no answer. Once it was open, the PS5 refused the next one within 0.6 ms.
 - **Confirmed:** this refusal is the same as the one for setup 1, byte for byte. The PS5 has sent that one on the avatar screen and during a running game, always within 2 ms. The other players hear nothing about it.

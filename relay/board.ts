@@ -9,7 +9,9 @@ import { HEADERS } from './server.ts';
 export interface Board {
   /** Another one after each start of the relay. */
   readonly relay: string;
-  /** The console's address, or null in a demo. */
+  /** True if there's only our fake console. */
+  readonly isDemo: boolean;
+  /** The console's address. Null as long as the relay is still looking for it, and in a demo. */
   readonly console: string | null;
   /** The QR code, as the address of a picture. Null until the game has answered. */
   readonly code: string | null;

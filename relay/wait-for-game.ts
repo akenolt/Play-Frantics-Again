@@ -11,7 +11,7 @@ const WRONG_CRC = 0x12345678;
  * Asks for a connection that the game doesn't want. It refuses at once and forgets about it, so nobody joins the game. The question is
  * always the same, even its packet ID, so our decoder shows it only once.
  */
-const QUESTION = writePacket({ kind: 'connect', packetId: 1, sessionId: 1, localConnection: 1, remoteConnection: 0, libraryVersion: LIBRARY_VERSION, crc: WRONG_CRC });
+export const QUESTION = writePacket({ kind: 'connect', packetId: 1, sessionId: 1, localConnection: 1, remoteConnection: 0, libraryVersion: LIBRARY_VERSION, crc: WRONG_CRC });
 const AGAIN = 1000; // milliseconds
 
 /** Asks until the game answers. If the first question gets no answer, this calls `onSilence`, but only once. */
@@ -32,7 +32,7 @@ export async function waitForGame(open: OpenLink, onSilence: () => void): Promis
 }
 
 /** The game refuses us, or lets us in, which would be a surprise. Anything else comes from another program. */
-function isAnswer(bytes: Uint8Array): boolean {
+export function isAnswer(bytes: Uint8Array): boolean {
   try {
     const { kind } = readPacket(bytes);
     return kind === 'disconnect' || kind === 'ping';

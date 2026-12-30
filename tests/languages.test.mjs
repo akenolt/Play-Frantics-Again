@@ -64,8 +64,9 @@ function* everything(texts) {
   yield* words([showCamera(true, texts), ...[showUninvited, showOutdated, showElsewhere].map((show) => show(texts))].flat());
 
   const guests = Object.keys(texts.laptop.states).map((state) => ({ name: 'Anna', animal: 'Elk', photo: '', state }));
-  const board = { relay: '', console: 'http:x', code: 'data:,code', address: 'http:y', moved: true, guests, problem: null };
-  yield* words([board, { ...board, guests: [] }, { ...board, code: null }, { ...board, code: null, console: null }].flatMap((what) => showBoard(what, texts)));
+  const board = { relay: '', isDemo: false, console: 'http:x', code: 'data:,code', address: 'http:y', moved: true, guests, problem: null };
+  const waiting = [{}, { console: null }, { isDemo: true }].map((more) => ({ ...board, code: null, ...more }));
+  yield* words([board, { ...board, guests: [] }, ...waiting].flatMap((what) => showBoard(what, texts)));
   yield* words(showGone(texts));
   yield* [texts.tab, texts.laptop.tab, texts.language, texts.oldBrowser, texts.unreachable];
 }

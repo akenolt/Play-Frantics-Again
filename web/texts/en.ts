@@ -300,6 +300,7 @@ export const en = {
     recorded: 'This party is being recorded, with names and photos.',
     waiting: 'Waiting for Frantics',
     noAnswer: (address: string): string => `The console at ${address} doesn't answer yet. Is it on, and is Frantics open? The QR code comes as soon as the game answers.`,
+    looking: "I'm looking for the console in your network. Open Frantics on it, and the QR code comes by itself. If it doesn't, the terminal says what helps.",
     starting: 'The demo is just starting.',
     code: 'The QR code for the phones',
     scan: 'Scan this with your phone',

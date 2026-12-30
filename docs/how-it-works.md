@@ -56,6 +56,17 @@ The password and the key stay the same from party to party, and so does the QR c
 
 In the code, [invitation.ts](../relay/invitation.ts) is the part behind the `#`, [relay/direct.ts](../relay/direct.ts) is the relay's half of the connection, and [web/direct.ts](../web/direct.ts) is the phone's.
 
+## How the relay finds the console
+
+The game answers everybody who asks it for a connection. So the relay puts the same question to every address in its network, until one of them answers like the game. The question has [a mistake in it](protocol.md#is-the-game-running), on purpose: the game refuses, and nobody joins. All other devices just ignore it.
+
+- **In most home networks, one round takes less than a second.** If the game isn't open yet, the next round comes after two seconds. Later, the breaks get longer, up to ten seconds.
+- **The relay believes the first one that answers like the game.** It can't check if that's really a console, and the console gets the names and photos of all players. So in a network with strangers, start the relay with the console's address.
+- **In a very big network,** with more than 1022 addresses, it only asks those around its own.
+- **With a VPN, it may ask in the wrong network.** Turn the VPN off, or start the relay with the console's address, too.
+
+This has only found our [fake console](../CONTRIBUTING.md#the-fake-console) so far. But a real PS5 answers the same question in less than a millisecond, if the relay knows its address (**confirmed**).
+
 ## If something breaks off
 
 | What happens | What we do |

@@ -98,13 +98,19 @@ test('says how to use it, with the command that people have typed', async (t) =>
   const folder = mkdtempSync(join(tmpdir(), 'frantics-package-'));
   t.after(() => rmSync(folder, { recursive: true }));
   const start = install(folder);
-  const run = (...options) => spawnSync(process.execPath, options, { encoding: 'utf8' });
-  const wrong = run(start, '--recrod');
-  assert.deepEqual([wrong.status, wrong.stdout], [1, '']);
-  assert.match(wrong.stderr, /^Unknown option '--recrod'\nUsage: npx play-frantics-again <address of the console, .*\n {3}or: npx play-frantics-again --demo \[kings\]\n$/);
+  const run = (...options) => {
+    const { status, stdout, stderr } = spawnSync(process.execPath, options, { encoding: 'utf8' });
+    return [status, stdout, stderr];
+  };
+  const answer = run(start, '--help');
+  const [, help] = answer;
+  assert.deepEqual(answer, [0, help, '']);
+  assert.match(help, /^How to start me:\n {2}npx play-frantics-again {2,}looks .*\n {2}npx play-frantics-again 192\.0\.2\.20 {2,}if .*\n {2}npx play-frantics-again --demo {2,}brings .*\nYou can add /);
+  assert.deepEqual(run(start, '--recrod'), [1, '', `Unknown option '--recrod'\n${help}`]);
+  assert.deepEqual(run(start, '192.0.2'), [1, '', `"192.0.2" isn't an address like 192.0.2.20.\n${help}`]);
+  assert.deepEqual(run(start, '192.0.2.20', '192.0.2.21'), [1, '', help]);
 
   // As if Node.js was so old that it lacks what we need.
   const OLD = 'import modules, { syncBuiltinESMExports } from "node:module"; delete modules.registerHooks; syncBuiltinESMExports();';
-  const old = run('--import', `data:text/javascript,${encodeURIComponent(OLD)}`, start);
-  assert.deepEqual([old.status, old.stdout, old.stderr], [1, '', `Node.js ${process.versions.node} is too old for this. Get the newest one at https://nodejs.org\n`]);
+  assert.deepEqual(run('--import', `data:text/javascript,${encodeURIComponent(OLD)}`, start), [1, '', `Node.js ${process.versions.node} is too old for this. Get the newest one at https://nodejs.org\n`]);
 });

@@ -23,12 +23,14 @@ import { decodeFromPort } from './simulation.mjs';
 const COMMAND = fileURLToPath(new URL('../relay/main.ts', import.meta.url));
 const PHOTO = readFileSync(new URL('../tools/robot.jpg', import.meta.url), 'base64');
 const TIME_TO_START = 20_000; // milliseconds
+const UNKNOWN = '';
 
-/** Starts the relay as its host does. `output` is all that it has said so far. */
+/** Starts the relay as its host does. `output` is all that it has said so far. Usually, the host knows where the console is. */
 function startRelay(consolePort, ...options) {
   const folder = mkdtempSync(join(tmpdir(), 'frantics-'));
   if (options[0]?.password) writeSettings(join(folder, 'settings.json'), options.shift()); // from an earlier party
-  const program = spawn(process.execPath, [COMMAND, `127.0.0.1:${consolePort}`, '--host', '127.0.0.1', '--captures', folder, '--settings', join(folder, 'settings.json'), ...options]);
+  const address = options[0] === UNKNOWN ? options.shift() : '127.0.0.1';
+  const program = spawn(process.execPath, [COMMAND, `${address}:${consolePort}`, '--host', '127.0.0.1', '--captures', folder, '--settings', join(folder, 'settings.json'), ...options]);
   const relay = {
     folder,
     output: '',
@@ -102,7 +104,7 @@ describe('the relay, over real network connections on this computer', { concurre
       const { code, relay: id, ...rest } = await lookAtBoard(relay);
       assert.equal(readQrCode(code), readQrCode(relay.output));
       assert.match(id, /^[0-9a-f-]{36}$/);
-      assert.deepEqual(rest, { console: '127.0.0.1', address: null, moved: false, isRecorded: false, guests: [], problem: null }, 'the link is too long to type');
+      assert.deepEqual(rest, { isDemo: false, console: '127.0.0.1', address: null, moved: false, isRecorded: false, guests: [], problem: null }, 'the link is too long to type');
       // This address leads to the same computer, but only to programs that listen to the whole network.
       await assert.rejects(fetch(home.replace('localhost', '127.0.0.2'), { signal: AbortSignal.timeout(3000) }));
     });
@@ -157,6 +159,35 @@ describe('the relay, over real network connections on this computer', { concurre
     });
     assert.equal(passwords[1], before.password, 'the relay is still the same one');
     assert.notEqual(passwords[0], before.password);
+  });
+
+  test('without an address, finds the console by itself, also for a phone that was there first', async (t) => {
+    const [CONSOLE_PORT, PAGE_PORT] = [53216, 28219];
+    const relay = startRelay(CONSOLE_PORT, UNKNOWN, '--offline', '--port', String(PAGE_PORT));
+    let game;
+    t.after(async () => {
+      await relay.stop();
+      game?.close();
+    });
+    await until(() => relay.output.includes("I'm looking for the console in your network."), TIME_TO_START);
+    const { console: unknown, code, isDemo } = await lookAtBoard(relay);
+    assert.deepEqual([unknown, code, isDemo], [null, null, false]);
+    const socket = new WebSocket(`ws://127.0.0.1:${PAGE_PORT}/socket`);
+    await once(socket, 'open');
+    const screens = [];
+    socket.addEventListener('message', ({ data }) => {
+      const { type, at, view } = JSON.parse(data);
+      if (type === 'ping') socket.send(JSON.stringify({ type: 'pong', at, clock: performance.now() }));
+      if (type === 'view' && screens.at(-1) !== view.screen.name) screens.push(view.screen.name);
+    });
+    socket.send(JSON.stringify({ type: 'join', key: 'e'.repeat(24), name: 'Early', photo: PHOTO }));
+    await until(() => screens.length > 0);
+    game = await serve('127.0.0.1', { port: CONSOLE_PORT, pace: 0.04 });
+    await until(() => relay.output.includes('Ctrl+C') && screens.includes('animal'), 15_000);
+    assert.deepEqual(screens, ['connecting', 'animal']);
+    assert.match(relay.output, /\nFrantics is running on the console at 127\.0\.0\.1\.\n/);
+    assert.equal((await lookAtBoard(relay)).console, '127.0.0.1');
+    socket.close();
   });
 
   test("shows the QR code soon, even if the web server doesn't answer", async (t) => {

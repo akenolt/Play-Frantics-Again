@@ -18,7 +18,7 @@ import { readQrCode } from './qr-reader.mjs';
 import { all } from './screens.mjs';
 
 const PHOTO = readFileSync(new URL('../tools/robot.jpg', import.meta.url), 'base64');
-const BOARD = { relay: 'first', console: '192.0.2.20', code: 'data:,code', address: null, moved: false, isRecorded: false, guests: [], problem: null };
+const BOARD = { relay: 'first', isDemo: false, console: '192.0.2.20', code: 'data:,code', address: null, moved: false, isRecorded: false, guests: [], problem: null };
 const showBoard = (board) => screens.showBoard(board, TEXTS.en);
 const textOf = (pieces) => all(pieces).filter((piece) => typeof piece === 'string').join(' | ');
 
@@ -98,13 +98,14 @@ test('the page shows the QR code as soon as there is one', () => {
   const waiting = showBoard({ ...BOARD, code: null, guests: [{ name: 'Anna', animal: null, photo: PHOTO, state: 'joining' }] });
   assert.deepEqual(code(waiting), []);
   assert.match(textOf(waiting), /^📺 \| Waiting for Frantics \| The console at 192\.0\.2\.20 doesn't answer yet\./);
-  assert.match(textOf(showBoard({ ...BOARD, code: null, console: null })), /^📺 \| Waiting for Frantics \| The demo is just starting\. \| This is a demo/);
+  assert.match(textOf(showBoard({ ...BOARD, code: null, console: null })), /^📺 \| Waiting for Frantics \| I'm looking for the console in your network\. .* \| This is an unofficial/);
+  assert.match(textOf(showBoard({ ...BOARD, code: null, console: null, isDemo: true })), /^📺 \| Waiting for Frantics \| The demo is just starting\. \| This is a demo/);
 
   const ready = showBoard(BOARD);
   assert.deepEqual(code(ready), ['data:,code']);
   assert.match(textOf(ready), /Scan this with your phone \| It has to be in the same Wi-Fi as this computer\. \| Nobody is in yet\. \| This is an unofficial fan project\./);
   assert.match(textOf(showBoard({ ...BOARD, address: 'http://192.0.2.5:8080' })), /You can also type the address: http:\/\/192\.0\.2\.5:8080 \|/);
-  assert.match(textOf(showBoard({ ...BOARD, console: null })), /This is a demo .* unofficial/);
+  assert.match(textOf(showBoard({ ...BOARD, console: null, isDemo: true })), /This is a demo .* unofficial/);
   assert.deepEqual([false, true].map((isRecorded) => textOf(showBoard({ ...BOARD, isRecorded })).includes('This party is being recorded, with names and photos. This is an unofficial')), [false, true]);
   assert.match(textOf(showBoard({ ...BOARD, problem: "It doesn't work" })), /\| It doesn't work \|/);
   assert.match(textOf(screens.showGone(TEXTS.en)), /The relay has stopped/);

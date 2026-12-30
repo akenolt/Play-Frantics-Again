@@ -17,10 +17,10 @@ const showGuest = ({ name, animal, photo, state }: Guest, { laptop }: Texts): Pi
     picture(SIGNS[state], 'sign'))
 );
 
-export function showBoard({ console, code, address, moved, isRecorded, guests, problem }: Board, texts: Texts): readonly Piece[] {
+export function showBoard({ isDemo, console, code, address, moved, isRecorded, guests, problem }: Board, texts: Texts): readonly Piece[] {
   const { laptop, disclaimer } = texts;
-  const about = [!console && laptop.demo, isRecorded && laptop.recorded, disclaimer].filter(Boolean).join(' ');
-  if (!code) return [picture('📺', 'picture busy'), title(laptop.waiting), text(console ? laptop.noAnswer(console) : laptop.starting), small(about)];
+  const about = [isDemo && laptop.demo, isRecorded && laptop.recorded, disclaimer].filter(Boolean).join(' ');
+  if (!code) return [picture('📺', 'picture busy'), title(laptop.waiting), text(isDemo ? laptop.starting : console ? laptop.noAnswer(console) : laptop.looking), small(about)];
   const news = [
     moved && guests.some(({ state }) => state === 'away' || state === 'out') && laptop.moved,
     problem,

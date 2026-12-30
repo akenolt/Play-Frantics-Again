@@ -1,9 +1,11 @@
 // Connects the phones to the game. This is the program that runs during a party.
 //
 // Usage, from the project folder:
-//   node relay/main.ts <address of the console>
+//   node relay/main.ts                    (looks for the console in this network)
+//   node relay/main.ts 192.0.2.20         (the console has this address)
 //   node relay/main.ts --demo [kings]     (a fake console on this computer, to try the page; it can start with another game)
-// Without the project folder, npm gets the same program: npx play-frantics-again <address of the console>
+//   node relay/main.ts --help
+// Without the project folder, npm gets the same program: npx play-frantics-again
 // The QR code comes as soon as the game answers. It leads phones to the public page of this project, and from there directly to this relay.
 // There's also a page for this computer's own screen, with the QR code and who's in.
 //
@@ -28,9 +30,10 @@ import { parseArgs } from 'node:util';
 import { GAME_PORT } from '../protocol/transport.ts';
 import { RecordingWriter } from '../tools/pcapng.mjs';
 import { type Board, createBoardServer } from './board.ts';
+import { findGame } from './find-game.ts';
 import { summarize } from './latency.ts';
 import { writeInvitation } from './invitation.ts';
-import { findOwnAddress, watchAddress } from './own-address.ts';
+import { addressesAround, findOwnAddress, watchAddress } from './own-address.ts';
 import { buildBoard, buildPage, checkPage, checkPublicPage, type Finding, publicPage, version } from './page.ts';
 import { Room } from './room.ts';
 import type { OpenLink } from './seat.ts';
@@ -54,7 +57,8 @@ const MINUTE = 60_000; // milliseconds
 /** npx puts us into a folder that it may clean up at any time. Then what we save goes into the home folder, and otherwise into this one. */
 const isPackage = import.meta.url.includes('/node_modules/');
 const [COMMAND, FOLDER] = isPackage ? ['npx play-frantics-again', join(homedir(), '.play-frantics-again')] : ['node relay/main.ts', '.'];
-const USAGE = `Usage: ${COMMAND} <address of the console, like 192.0.2.20> [--page https://play.example.com] [--offline] [--record]\n   or: ${COMMAND} --demo [kings]`;
+const WAYS = { '': 'looks for the console in your network', ' 192.0.2.20': 'if the console has this address', ' --demo': 'brings a fake console, so you can try it without one' };
+const USAGE = `How to start me:\n${Object.entries(WAYS).map(([more, what]) => `  ${(COMMAND + more).padEnd(36)}${what}`).join('\n')}\nYou can add --record, --offline or --page https://play.example.com. The documents explain them.`;
 
 const { values: options, positionals } = readCommand();
 function readCommand() {
@@ -71,6 +75,7 @@ function readCommand() {
         record: { type: 'boolean', default: false },
         captures: { type: 'string', default: join(FOLDER, 'captures') },
         settings: { type: 'string', default: join(FOLDER, 'settings.json') },
+        help: { type: 'boolean', short: 'h', default: false },
       },
     });
   } catch (error) { // for example, an option that doesn't exist
@@ -81,9 +86,15 @@ function fail(text: string): never {
   console.error(text);
   process.exit(1);
 }
+if (options.help) {
+  console.log(USAGE);
+  process.exit();
+}
 const [address = '', consolePort = String(GAME_PORT)] = (options.demo ? '127.0.0.1' : positionals[0] ?? '').split(':');
-if (!isIPv4(address) || positionals.length > 1) fail(USAGE);
+if (address && !isIPv4(address)) fail(`"${address}" isn't an address like 192.0.2.20.\n${USAGE}`);
+if (positionals.length > 1) fail(USAGE);
 if (options.offline && options.page !== undefined) fail("--offline and --page don't go together: either I offer the page, or a web server does.");
+/** The console. Until we've found it, the address is empty. */
 const them = { address, port: Number(consolePort) };
 // Only these two files use packages.
 const [{ drawQrCode, qrCodePicture }, { createIdentity, openDoor }] = await Promise.all([import('./qr.ts'), import('./direct.ts')]).catch((error: NodeJS.ErrnoException) => {
@@ -103,7 +114,7 @@ async function prepareSettings(): Promise<Settings | null> {
 
 const now = (): number => performance.now();
 const log = (text: string): void => console.log(`${new Date().toLocaleTimeString('sv')}  ${text}`); // Swedish times look like 20:15:00
-const findUs = (): Promise<string> => findOwnAddress(options.demo ? undefined : address);
+const findUs = (): Promise<string> => findOwnAddress(options.demo ? undefined : them.address || undefined);
 let ownAddress = await findUs();
 if (options.demo) {
   const { MINIGAMES, ONLY_QUESTIONS, serve } = await import('../tests/fake-console.mjs');
@@ -132,7 +143,7 @@ const open: OpenLink = (receive) => {
     receive(packet, now());
   });
   return {
-    send: (packet) => socket.send(packet, them.port, them.address, (error) => { if (!error) save(us, them, packet); }),
+    send: (packet) => { if (them.address) socket.send(packet, them.port, them.address, (error) => { if (!error) save(us, them, packet); }); },
     close: () => socket.close(),
   };
 };
@@ -172,17 +183,26 @@ let pageAddress = settings?.page ?? publicPage(options.public);
 const linkTo = settings ? await acceptDirectly(settings).catch((error: Error) => fail(`Phones can't connect directly: ${error.message}`)) : await offerPage();
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.on(signal, stop);
 
-let board: Omit<Board, 'guests'> = { relay: randomUUID(), console: options.demo ? null : address, code: null, address: null, moved: false, isRecorded: options.record, problem: null };
+let board: Omit<Board, 'guests'> = { relay: randomUUID(), isDemo: options.demo, console: options.demo ? null : address || null, code: null, address: null, moved: false, isRecorded: options.record, problem: null };
 const boardPort = await listen(createBoardServer(buildBoard(), () => ({ ...board, guests: room.guests })), '127.0.0.1', BOARD_PORTS);
 console.log(`For a big QR code and a list of who's in, open this on this computer: http://localhost:${boardPort}`);
 
 // Phones that still have the page open can already come back while this waits.
-await waitForGame(open, () => log(`The game doesn't answer at ${address}. Is the console on, is Frantics open, and is the address right? I keep trying, and show the QR code as soon as it answers.`));
+if (!them.address) {
+  log("I'm looking for the console in your network. Open Frantics on it, and the QR code comes by itself.");
+  them.address = await findGame({
+    port: them.port,
+    addresses: async () => addressesAround(options.host === ANY_HOST ? await findOwnAddress() : options.host),
+    onSilence: () => log(`I haven't found it yet. Is Frantics open on the console? Is this computer in the same network, and without a VPN? If that doesn't help, press Ctrl+C and start me with the console's address, for example ${COMMAND} 192.0.2.20\nOn a PS4, the address is under Settings > Network > View Connection Status. On a PS5, it's under Settings > Network > Connection Status > View Connection Status. I keep looking.`),
+  });
+  board = { ...board, console: them.address };
+}
+await waitForGame(open, () => log(`The game doesn't answer at ${them.address}. Is the console on, is Frantics open, and is the address right? I keep trying, and show the QR code as soon as it answers.`));
 ownAddress = await findUs(); // maybe this computer has only now changed to the right network
 const looking = settings && lookAtPage(settings);
 if (looking) await Promise.race([looking, sleep(PATIENCE)]);
 invite();
-console.log(options.demo ? 'This is a demo without a real console, so your TV shows nothing.' : `Frantics is running on the console at ${address}.`);
+console.log(options.demo ? 'This is a demo without a real console, so your TV shows nothing.' : `Frantics is running on the console at ${them.address}.`);
 if (options.offline) console.log("Phones get the page from this computer. There's no HTTPS here, so they can't use tilt or the camera.");
 if (path) console.log(`I record this party in the folder ${options.captures}, with the names and photos of the players. Please tell them, and keep these files to yourself.`);
 if (awake.isPossible) console.log("This computer stays awake while you play. If it's a laptop, leave the lid open.");
