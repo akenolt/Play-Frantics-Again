@@ -1,5 +1,5 @@
 // Tells if npm needs the version of the relay that's in package.json. GitHub asks this after each change of the main branch, and publishes
-// new versions, see .github/workflows/tests.yml. This program itself never publishes anything.
+// new versions, see .github/workflows/pipeline.yml. This program itself never publishes anything.
 //
 // Usage, from the project folder:
 //   node tools/check-version.mjs

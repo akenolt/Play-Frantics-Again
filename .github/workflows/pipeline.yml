@@ -1,12 +1,12 @@
-# Runs all tests on Linux and Windows. If they pass on the main branch, the public page is published, and then the relay on npm, if
-# package.json has a new version. Each of the two needs one setting:
+# Everything that GitHub does after a change. It runs all tests on Linux and Windows. If they pass on the main branch, it publishes the
+# public page, and then the relay on npm, if package.json has a new version. Each of the two needs one setting:
 # - On GitHub: Settings > Pages > Source: GitHub Actions.
-# - npm has to trust this file: npm trust github --file tests.yml --allow-publish
+# - npm has to trust this file: npm trust github --file pipeline.yml --allow-publish
 #   It knows the file by its name. If the first version doesn't come within two days, it forgets about it.
 #
 # macOS is missing because GitHub has too few Macs. The first time, it gave up after 15 minutes without a free one.
 
-name: Tests
+name: Pipeline
 
 on:
   push:
@@ -66,7 +66,7 @@ jobs:
           path: dist/site
 
   publish:
-    name: Publish it
+    name: Publish the public page
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: [test, types, page]
     runs-on: ubuntu-latest

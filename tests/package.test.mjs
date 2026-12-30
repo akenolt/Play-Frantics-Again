@@ -72,7 +72,7 @@ test('GitHub publishes a version exactly if npm needs it', async (t) => {
     const run = promisify(execFile)(process.execPath, ['tools/check-version.mjs', `http://127.0.0.1:${npm.address().port}`], { cwd: PROJECT, env: { ...process.env, GITHUB_OUTPUT: file } });
     return run.then(() => readFileSync(file, 'utf8'), () => null);
   };
-  const [, output] = /if: steps\.version\.outputs\.(\w+) == 'true'\n +run: npm publish\n/.exec(readFileSync(join(PROJECT, '.github/workflows/tests.yml'), 'utf8'));
+  const [, output] = /if: steps\.version\.outputs\.(\w+) == 'true'\n +run: npm publish\n/.exec(readFileSync(join(PROJECT, '.github/workflows/pipeline.yml'), 'utf8'));
   assert.equal(await ask(200, '0.0.1', '0.0.2'), `${output}=true\n`, 'a new version');
   assert.equal(await ask(200, '0.0.1', ours), `${output}=false\n`, 'a change without a new version');
   assert.equal(await ask(404), `${output}=false\n`, 'the very first version has to come from the owner');
