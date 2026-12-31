@@ -4,7 +4,7 @@ Frantics is a party game for the PlayStation 4, and the players' phones are its 
 
 ![Four phones: joining with a photo and a name, choosing an animal, a game with a big button, and freezing another player](docs/images/phones.png)
 
-You still need your own copy of the game and a PlayStation. A small program on a computer in the same network, the **relay**, connects the phones to it.
+You still need your own copy of the game and a PlayStation. A small program on a computer in the same network, the **relay**, connects the phones to it. [One command](#play) starts it.
 
 **This is an unofficial fan project, free and without ads.** It isn't connected to Sony or the makers of the game, and contains nothing of theirs: no code, no pictures and no sounds.
 
@@ -12,47 +12,39 @@ You still need your own copy of the game and a PlayStation. A small program on a
 
 Three people have played a whole game on a real PS5 with their phones, up to The Grand Finale, and it went well. That was six of the sixteen minigames. The page has the controls for [all of them](docs/minigames.md), but the others have only met our own fake console so far. **Nobody has tried a PS4 or an Android phone yet.** Both should work, so please [tell us](CONTRIBUTING.md#tell-us-how-your-evening-went) if you do.
 
+The relay looks for your console by itself. That's new, and it has only found the fake one so far. If it doesn't find yours, [tell it the address](#if-it-doesnt-work).
+
 ## What you need
 
 - **A PlayStation with Frantics,** in your home network
-- **A computer in the same network,** with Windows, macOS or Linux and [Node.js](https://nodejs.org) 22.18 or newer. A cable is better than Wi-Fi. So far, only Windows has met a real console. On Linux, all tests pass, and nobody has tried macOS yet.
+- **A computer in the same network,** with Windows, macOS or Linux. A cable is better than Wi-Fi. So far, only Windows has met a real console. On Linux, all tests pass, and nobody has tried macOS yet.
+- **[Node.js](https://nodejs.org) on this computer,** 22.18 or newer. The installer from its website is enough.
 - **A phone for each player,** up to four, in the same Wi-Fi. They need the internet to open the page for the first time.
-
-## Try it without a console
-
-1. Download this project (**Code > Download ZIP** on GitHub) and unpack it, or clone it with Git.
-2. Open a terminal in its folder and run this once. It downloads [two packages](docs/how-it-works.md#the-two-packages):
-
-   ```sh
-   npm ci
-   ```
-
-3. Start the demo. It brings its own fake console:
-
-   ```sh
-   node relay/main.ts --demo
-   ```
-
-4. If the computer asks whether Node.js may accept connections from the network, allow it.
-5. Scan the QR code in the terminal with a phone.
-
-There's also a page for the computer's own screen, with a big QR code and a list of who's in. The first line in the terminal says where it is, usually at `http://localhost:7700`.
-
-![The page on the computer: a big QR code, and three players who have joined](docs/images/laptop.png)
 
 ## Play
 
-1. Find out the address of your console. On a PS4, it's under **Settings > Network > View Connection Status**. On a PS5, it's under **Settings > Network > Connection Status > View Connection Status**.
-2. Start the relay with this address instead of the one here:
+1. **Open a terminal** on the computer. On Windows, press the Windows key, type `cmd` and press Enter. On a Mac, open the app Terminal.
+2. **Type this,** and press Enter:
 
    ```sh
-   node relay/main.ts 192.0.2.20
+   npx play-frantics-again
    ```
 
-3. Open Frantics on the console. As soon as the game answers, the relay shows the QR code.
-4. When the TV shows how to join, everybody scans the code, takes a photo and types a name.
+   The first time, it asks if it may install the package. Press Enter once more. If the computer asks whether Node.js may accept connections from the network, allow it.
 
-To stop, press Ctrl+C in the terminal.
+3. **Open the link** that it shows, on the same computer. Usually, that's `http://localhost:7700`.
+4. **Open Frantics on the PlayStation.** As soon as the relay has found it, the page shows a QR code.
+5. **Scan the code with each phone** when the TV shows how to join. Then everybody takes a photo and types a name.
+
+![The page on the computer: a big QR code, and three players who have joined](docs/images/laptop.png)
+
+To stop, close the terminal, or press Ctrl+C in it. The next time, the same command starts the newest version.
+
+**You can try it without a console, too.** This brings a fake one:
+
+```sh
+npx play-frantics-again --demo
+```
 
 **Good to know:**
 
@@ -66,10 +58,11 @@ To stop, press Ctrl+C in the terminal.
 
 | What you see | What helps |
 |---|---|
-| PowerShell says that running scripts is disabled | Type `npm.cmd ci` instead of `npm ci`. |
-| The terminal says that the game doesn't answer | Is Frantics open, and not just the console's menu? Is the address right? Is the computer in the same network? |
-| The phone can't reach the laptop | Is it in the same Wi-Fi, and not in one for guests? Does the computer's firewall let Node.js accept connections? On a Mac, use Apple's own Terminal, because other terminals first need the [permission for the local network](https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy). |
-| The phone opens the page, but it doesn't fit the relay | Reload the page while the phone has internet. If that doesn't help, get the newest version of this project. |
+| The terminal doesn't know `npx` | Install [Node.js](https://nodejs.org), and open a new terminal after that. |
+| PowerShell says that running scripts is disabled | Use the Command Prompt instead: press the Windows key, type `cmd` and press Enter. |
+| The relay doesn't find the console | Is Frantics open, and not just the console's menu? Is the computer in the same network, and without a VPN? On a Mac, use Apple's own Terminal, because other terminal apps may first need the [permission for the local network](https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy). If that doesn't help, start the relay with the console's address, for example `npx play-frantics-again 192.0.2.20`. On a PS4, the address is under **Settings > Network > View Connection Status**. On a PS5, it's under **Settings > Network > Connection Status > View Connection Status**. |
+| The phone can't reach the laptop | Is it in the same Wi-Fi, and not in one for guests? Does the computer's firewall let Node.js accept connections? |
+| The phone opens the page, but it doesn't fit the relay | Reload the page while the phone has internet. If that doesn't help, stop the relay and start it again. |
 | Shaking and tilting do nothing | Safari asks once if the page may use the motion sensors. If somebody has refused, they can tap on the box and drag the animal on the screen instead. To be asked again, close Safari completely and scan the code once more. |
 
 ## Record an evening
@@ -77,10 +70,10 @@ To stop, press Ctrl+C in the terminal.
 If something goes wrong, a recording helps to find out why:
 
 ```sh
-node relay/main.ts 192.0.2.20 --record
+npx play-frantics-again --record
 ```
 
-It ends up in `captures/`. The names and photos of all players are in it, so tell your guests, and keep these files to yourself. Without `--record`, nothing is saved.
+The relay says where the recording ends up. The names and photos of all players are in it, so tell your guests, and keep these files to yourself. Without `--record`, nothing is saved.
 
 ## Privacy
 
@@ -98,7 +91,7 @@ The details are in [What is stored where](docs/how-it-works.md#what-is-stored-wh
 - [The protocol](docs/protocol.md) and [all messages](docs/messages.md): how the game talks to a phone
 - [Languages](docs/languages.md): which ones there are, and how to add one
 - [The page on your own web server](docs/hosting.md)
-- [Help with this project](CONTRIBUTING.md): what helps most, the rules, and the tools
+- [Help with this project](CONTRIBUTING.md): what helps most, how to change something, and the tools
 
 ## Licence and names
 

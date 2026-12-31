@@ -134,7 +134,7 @@ test('says how to use it, with the command that people have typed', async (t) =>
   const answer = run(start, '--help');
   const [, help] = answer;
   assert.deepEqual(answer, [0, help, '']);
-  assert.match(help, /^How to start me:\n {2}npx play-frantics-again {2,}looks .*\n {2}npx play-frantics-again 192\.0\.2\.20 {2,}if .*\n {2}npx play-frantics-again --demo {2,}brings .*\nYou can add /);
+  assert.match(help, /^How to start me:\n {2}npx play-frantics-again {2,}looks .*\n {2}npx play-frantics-again 192\.0\.2\.20 {2,}uses .*\n {2}npx play-frantics-again --demo {2,}brings .*\nYou can add /);
   assert.deepEqual(run(start, '--recrod'), [1, '', `Unknown option '--recrod'\n${help}`]);
   assert.deepEqual(run(start, '192.0.2'), [1, '', `"192.0.2" isn't an address like 192.0.2.20.\n${help}`]);
   assert.deepEqual(run(start, '192.0.2.20', '192.0.2.21'), [1, '', help]);

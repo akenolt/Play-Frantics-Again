@@ -22,6 +22,8 @@ Any web server for plain files will do, and any address on it. No program of our
 
    The relay looks if the web server has the right files, and says so if something is wrong. Its QR code now leads to this page. It remembers the address, so later it doesn't need `--page`. To go back to the public page, use `--page default` once.
 
+   If you start the relay with `npx play-frantics-again`, it has [a memory of its own](how-it-works.md#what-is-stored-where). So use `--page` there once, too.
+
 A phone can't know where the relay is until it has scanned the QR code. So whoever opens the page in another way is only told to do that.
 
 ## Where it can be

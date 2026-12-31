@@ -57,7 +57,7 @@ const MINUTE = 60_000; // milliseconds
 /** npx puts us into a folder that it may clean up at any time. Then what we save goes into the home folder, and otherwise into this one. */
 const isPackage = import.meta.url.includes('/node_modules/');
 const [COMMAND, FOLDER] = isPackage ? ['npx play-frantics-again', join(homedir(), '.play-frantics-again')] : ['node relay/main.ts', '.'];
-const WAYS = { '': 'looks for the console in your network', ' 192.0.2.20': 'if the console has this address', ' --demo': 'brings a fake console, so you can try it without one' };
+const WAYS = { '': 'looks for the console in your network', ' 192.0.2.20': 'uses the console with this address', ' --demo': 'brings a fake console, so you can try it without one' };
 const USAGE = `How to start me:\n${Object.entries(WAYS).map(([more, what]) => `  ${(COMMAND + more).padEnd(36)}${what}`).join('\n')}\nYou can add --record, --offline or --page https://play.example.com. The documents explain them.`;
 
 const { values: options, positionals } = readCommand();
@@ -193,7 +193,9 @@ if (!them.address) {
   them.address = await findGame({
     port: them.port,
     addresses: async () => addressesAround(options.host === ANY_HOST ? await findOwnAddress() : options.host),
-    onSilence: () => log(`I haven't found it yet. Is Frantics open on the console? Is this computer in the same network, and without a VPN? If that doesn't help, press Ctrl+C and start me with the console's address, for example ${COMMAND} 192.0.2.20\nOn a PS4, the address is under Settings > Network > View Connection Status. On a PS5, it's under Settings > Network > Connection Status > View Connection Status. I keep looking.`),
+    onSilence: () => log(`I haven't found it yet, but I keep looking. Is Frantics open on the console? Is this computer in the same network, and without a VPN?
+If that doesn't help, press Ctrl+C and start me with the console's address, for example: ${COMMAND} 192.0.2.20
+On a PS4, it's under Settings > Network > View Connection Status. On a PS5, it's under Settings > Network > Connection Status > View Connection Status.`),
   });
   board = { ...board, console: them.address };
 }

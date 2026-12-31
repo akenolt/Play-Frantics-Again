@@ -38,7 +38,7 @@ For Safari, all rows but the one about the camera are **confirmed**. The rest is
 
 For HTTPS on the laptop, each guest's phone would have to accept a certificate from it. That takes a domain, or several steps on every phone. So the page comes from a website that has HTTPS already, by default from GitHub Pages. That's just a place for two files. No program of ours runs there, and [any other web server](hosting.md) will do too.
 
-For a place without internet, there's `--offline`. Then the relay offers the page itself. Players tap on the box instead of shaking the phone, drag the animal on the screen instead of tilting it, and take the photo with their camera app. This connection isn't encrypted, and everybody in the network can join.
+For a place without internet, there's `--offline`. Then the relay offers the page itself. Players tap on the box instead of shaking the phone, drag the animal on the screen instead of tilting it, and take the photo with their camera app. This connection isn't encrypted, and everybody in the network can join. If you use `npx`, start the relay once while you still have internet. After that, this works without: `npx --offline play-frantics-again --offline`
 
 ## How a phone finds the laptop
 
@@ -101,6 +101,7 @@ Nobody has compared this with the official app yet.
 | On the laptop, in `captures/`, **only with `--record`** | Everything that goes between relay and console, with names and photos, and the time of each swipe and tap | Until you delete the files. The laptop's page says that the party is being recorded. |
 | On the other players' phones | Names, and photos where a player has to choose somebody | Until the page is closed |
 | On the console | Name and photo, as from the official app | That's up to the game. |
+| On npm | Like any website, npm sees the IP address of the computer when `npx` looks for the relay there. It gets nothing else from the relay. | That's up to npm. |
 | On GitHub | GitHub [stores the IP address](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection) of whoever opens the page. It gets neither names nor photos, and doesn't learn who plays with whom. | That's up to GitHub. |
 
 The page loads nothing from anywhere else: no fonts, no ads, and nothing that counts visitors.
@@ -109,7 +110,7 @@ The page loads nothing from anywhere else: no fonts, no ads, and nothing that co
 
 ## Versions
 
-Page and relay have to speak the same language. It's defined in three files, and the version is a number that's calculated from them. The page on GitHub Pages has one folder for each version, and the QR code leads to the right one. So a relay that nobody has updated for a year still finds a page that fits.
+Page and relay have to speak the same language. It's defined in three files, and the version is a number that's calculated from them. The page on GitHub Pages has one folder for each version, and the QR code leads to the right one. So a relay that nobody has updated for a year still finds a page that fits. `npx play-frantics-again` looks for a new version each time and takes it.
 
 If you have the page on [your own web server](hosting.md#put-a-new-version-there), the relay compares it with its own at the start, and says if it's old.
 

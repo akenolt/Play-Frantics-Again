@@ -79,12 +79,12 @@ The music comes from the TV. The phone only makes itself heard when its player i
 In the demo, whole games exist of Friendless Runner and Kings of the Hill. The others only have one screen, such as the question where to hide a trap, or the skip button of The Grand Finale:
 
 ```sh
-node relay/main.ts --demo
-node relay/main.ts --demo kings
-node relay/main.ts --demo trappy
-node relay/main.ts --demo chair
-node relay/main.ts --demo rocket
-node relay/main.ts --demo final
+npx play-frantics-again --demo
+npx play-frantics-again --demo kings
+npx play-frantics-again --demo trappy
+npx play-frantics-again --demo chair
+npx play-frantics-again --demo rocket
+npx play-frantics-again --demo final
 ```
 
 To see the photos of the others, use `--demo rocket` and join with two phones, or with a phone and a browser on the computer. To hear the fox's call, use `--demo trappy`. It comes about a minute after the start. To try a second game, use `--demo final`. After the skip button, it takes about 45 seconds until everybody can choose an animal again.

@@ -9,6 +9,7 @@ Open an issue and say what you played with, also if everything was fine. Nobody 
 - A **PS4**
 - An **Android** phone, or four people with their phones at the same time
 - The relay on a **Mac** or on **Linux**
+- The [search for the console](docs/how-it-works.md#how-the-relay-finds-the-console)
 - The [minigames](docs/minigames.md) that have only met our fake console
 
 If something went wrong, this helps: the minigame, what the TV and the phone showed at that moment, the phone and its browser, and the last lines in the terminal. **Remove names, addresses and the link from them.** The link lets others into your game while they're in your network.
@@ -28,7 +29,7 @@ Facts are welcome: which message the console sends, and what the phone has to an
 
 ## Start
 
-You need [Node.js](https://nodejs.org) 22.18 or newer, and no console:
+You need [Node.js](https://nodejs.org) 22.18 or newer, and no console. Clone this project with Git, or download it (**Code > Download ZIP** on GitHub) and unpack it. Then type this in its folder:
 
 ```sh
 npm ci
@@ -36,7 +37,9 @@ npm test
 node relay/main.ts --demo
 ```
 
-The demo is the real relay with the real page. Only the console is a fake one. If you have changed the page, add `--offline`, because the public page doesn't have your changes yet. Then the relay offers your page itself. In a browser on the same computer, `http://localhost` leads there too, and tilt and camera aren't blocked.
+If PowerShell says that running scripts is disabled, use `npm.cmd` instead of `npm`.
+
+`node relay/main.ts` is the same program as `npx play-frantics-again`, but with your changes. The demo is the real relay with the real page. Only the console is a fake one. If you have changed the page, add `--offline`, because the public page doesn't have your changes yet. Then the relay offers your page itself. In a browser on the same computer, `http://localhost` leads there too, and tilt and camera aren't blocked.
 
 ## Rules for changes
 
@@ -57,7 +60,7 @@ It only proves that we agree with ourselves. So nothing counts as done before it
 
 ## Look into a recording
 
-With [`--record`](README.md#record-an-evening), the relay saves what it says to the console and back in `captures/`:
+With [`--record`](README.md#record-an-evening), the relay saves what it says to the console and back in `captures/`. If you start it with `npx`, this folder is in `.play-frantics-again` in your home folder.
 
 ```sh
 node tools/decode.mjs captures/evening.pcapng              # a summary
